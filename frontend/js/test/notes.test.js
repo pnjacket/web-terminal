@@ -2,10 +2,12 @@ import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { NoteEditor } from '../notes.js';
 
 function makeCMMock() {
-  const EditorView = vi.fn(() => ({
-    state: { doc: { toString: vi.fn().mockReturnValue('') } },
-    setState: vi.fn(),
-  }));
+  const EditorView = vi.fn(function () {
+    return ({
+      state: { doc: { toString: vi.fn().mockReturnValue('') } },
+      setState: vi.fn(),
+    });
+  });
   EditorView.lineWrapping = {};
   EditorView.updateListener = { of: vi.fn().mockReturnValue({}) };
 

@@ -24,10 +24,10 @@ describe('TerminalAdapter', () => {
     mockFitAddon = { fit: vi.fn() };
     mockResizeObserver = { observe: vi.fn(), disconnect: vi.fn() };
 
-    vi.stubGlobal('Terminal', vi.fn(() => mockTerm));
-    vi.stubGlobal('FitAddon', { FitAddon: vi.fn(() => mockFitAddon) });
-    vi.stubGlobal('WebLinksAddon', { WebLinksAddon: vi.fn(() => ({})) });
-    vi.stubGlobal('ResizeObserver', vi.fn(() => mockResizeObserver));
+    vi.stubGlobal('Terminal', vi.fn(function () { return mockTerm; }));
+    vi.stubGlobal('FitAddon', { FitAddon: vi.fn(function () { return mockFitAddon; }) });
+    vi.stubGlobal('WebLinksAddon', { WebLinksAddon: vi.fn(function () { return {}; }) });
+    vi.stubGlobal('ResizeObserver', vi.fn(function () { return mockResizeObserver; }));
   });
 
   afterEach(() => {
