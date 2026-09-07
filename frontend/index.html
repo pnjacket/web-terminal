@@ -16,6 +16,11 @@
   </header>
 
   <main class="main">
+    <div id="load-error" class="load-error" role="alert" style="display:none;">
+      <p>Could not reach the server — the list below may be out of date.</p>
+      <button id="load-error-retry" class="btn">Retry</button>
+    </div>
+
     <div id="empty-state" class="empty-state" style="display:none;">
       <p>No active sessions.</p>
       <p>Click <strong>+ New Session</strong> to get started.</p>

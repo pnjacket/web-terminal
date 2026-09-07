@@ -1,4 +1,4 @@
-import { escapeHtml, formatRelative } from '/js/utils.js';
+import { escapeHtml, formatRelative, trapFocus } from '/js/utils.js';
 import { PresetEditor } from '/js/presets.js';
 
 const tbody = document.getElementById('sessions-tbody');
@@ -9,9 +9,11 @@ const modalCancel = document.getElementById('modal-cancel');
 const modalCreate = document.getElementById('modal-create');
 const modalInput = document.getElementById('modal-input');
 const modalError = document.getElementById('modal-error');
+const loadError = document.getElementById('load-error');
+const loadErrorRetry = document.getElementById('load-error-retry');
 
 async function loadSessions() {
-  let sessions = [];
+  let sessions = null;
   try {
     const resp = await fetch('/api/sessions');
     if (resp.ok) {
@@ -19,9 +21,16 @@ async function loadSessions() {
     }
   } catch {}
 
+  if (!Array.isArray(sessions)) {
+    loadError.style.display = 'block';
+    emptyState.style.display = 'none';
+    return;
+  }
+  loadError.style.display = 'none';
+
   tbody.innerHTML = '';
 
-  if (!sessions || sessions.length === 0) {
+  if (sessions.length === 0) {
     emptyState.style.display = 'block';
     return;
   }
@@ -64,24 +73,34 @@ async function loadSessions() {
 }
 
 // Modal logic
-newSessionBtn.addEventListener('click', () => {
+let releaseModalTrap = null;
+
+function openModal() {
   modalInput.value = '';
   modalError.textContent = '';
   modal.style.display = 'flex';
-  modalInput.focus();
-});
+  releaseModalTrap = trapFocus(modal);
+}
 
-modalCancel.addEventListener('click', () => {
+function closeModal() {
   modal.style.display = 'none';
-});
+  if (releaseModalTrap) {
+    releaseModalTrap();
+    releaseModalTrap = null;
+  }
+}
+
+newSessionBtn.addEventListener('click', openModal);
+
+modalCancel.addEventListener('click', closeModal);
 
 modal.addEventListener('click', (e) => {
-  if (e.target === modal) modal.style.display = 'none';
+  if (e.target === modal) closeModal();
 });
 
 modalInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') modalCreate.click();
-  if (e.key === 'Escape') modal.style.display = 'none';
+  if (e.key === 'Escape') closeModal();
 });
 
 modalCreate.addEventListener('click', async () => {
@@ -107,7 +126,7 @@ modalCreate.addEventListener('click', async () => {
   }
 
   const session = await resp.json();
-  modal.style.display = 'none';
+  closeModal();
   window.open(`/session/${session.id}`, '_blank');
   loadSessions();
 });
@@ -115,6 +134,8 @@ modalCreate.addEventListener('click', async () => {
 document.getElementById('presets-btn').addEventListener('click', () => {
   new PresetEditor({ showInsert: false }).open();
 });
+
+loadErrorRetry.addEventListener('click', loadSessions);
 
 // Initial load + auto-refresh
 loadSessions();

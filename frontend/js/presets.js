@@ -1,6 +1,8 @@
 // ── PresetPopup ─────────────────────────────────────────────────────────────
 // Dropdown popup attached to a button. Shows recently-used presets + "Open Editor…".
 
+import { trapFocus } from './utils.js';
+
 export class PresetPopup {
   constructor(buttonEl, { onInsert, onOpenEditor }) {
     this._btn = buttonEl;
@@ -54,15 +56,26 @@ export class PresetPopup {
     this._position();
     this._popup.style.display = 'block';
     this._open = true;
+    this._releaseTrap = trapFocus(this._popup);
 
     // Load presets.
     let store = { presets: [], recentlyUsed: [] };
+    let loadFailed = false;
     try {
       const resp = await fetch('/api/presets');
       if (resp.ok) store = await resp.json();
-    } catch {}
+      else loadFailed = true;
+    } catch { loadFailed = true; }
 
     itemsEl.innerHTML = '';
+    if (loadFailed) {
+      const err = document.createElement('div');
+      err.className = 'preset-popup-empty';
+      err.textContent = 'Failed to load presets';
+      itemsEl.appendChild(err);
+      this._position();
+      return;
+    }
     const recentIds = (store.recentlyUsed || []).slice(0, 10);
     const presetMap = Object.fromEntries((store.presets || []).map(p => [p.id, p]));
     const recent = recentIds.map(id => presetMap[id]).filter(Boolean);
@@ -106,6 +119,10 @@ export class PresetPopup {
   }
 
   _close() {
+    if (this._releaseTrap) {
+      this._releaseTrap();
+      this._releaseTrap = null;
+    }
     if (this._popup) this._popup.style.display = 'none';
     this._open = false;
   }
@@ -127,10 +144,12 @@ export class PresetEditor {
 
   async open() {
     let store = { presets: [], recentlyUsed: [] };
+    let loadFailed = false;
     try {
       const resp = await fetch('/api/presets');
       if (resp.ok) store = await resp.json();
-    } catch {}
+      else loadFailed = true;
+    } catch { loadFailed = true; }
 
     this._presets = store.presets || [];
     this._recentlyUsed = store.recentlyUsed || [];
@@ -143,6 +162,7 @@ export class PresetEditor {
     this._buildDOM();
     this._renderNav();
     this._loadPreset(0);
+    if (loadFailed) this._showLoadError();
   }
 
   _blankPreset() {
@@ -259,6 +279,7 @@ export class PresetEditor {
     dialog.appendChild(btnBar);
     this._overlay.appendChild(dialog);
     document.body.appendChild(this._overlay);
+    this._releaseTrap = trapFocus(dialog);
 
     // Mount CodeMirror.
     this._cmView = new CM.EditorView({
@@ -384,6 +405,19 @@ export class PresetEditor {
     }
   }
 
+  _showLoadError() {
+    if (!this._overlay) return;
+    let bar = this._overlay.querySelector('.preset-save-error');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'preset-save-error';
+      this._overlay.querySelector('.preset-dialog').appendChild(bar);
+    }
+    bar.textContent = 'Failed to load presets — the list may be empty; saving now would overwrite the store';
+    bar.style.display = 'block';
+    clearTimeout(this._saveErrorTimer);
+  }
+
   _showSaveError() {
     if (!this._overlay) return;
     let bar = this._overlay.querySelector('.preset-save-error');
@@ -399,6 +433,10 @@ export class PresetEditor {
   }
 
   _destroy() {
+    if (this._releaseTrap) {
+      this._releaseTrap();
+      this._releaseTrap = null;
+    }
     if (this._cmView) {
       this._cmView.destroy();
       this._cmView = null;

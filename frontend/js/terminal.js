@@ -11,6 +11,7 @@ export class TerminalAdapter {
     this._savedViewportY = 0;
     this._scrollLock = false;
     this._scrollLockBtn = null;
+    this._scrollLockInterval = null;
   }
 
   attach(element) {
@@ -24,6 +25,9 @@ export class TerminalAdapter {
       allowProposedApi: true,
       ...this._options,
     });
+    // E2E-STANDARD inspection hook: canvas terminals are not queryable via
+    // the DOM; expose the instance so tests can read the buffer.
+    if (typeof window !== 'undefined') window.__xterm = this._term;
 
     this._fitAddon = new FitAddon.FitAddon();
     this._term.loadAddon(this._fitAddon);
@@ -57,7 +61,7 @@ export class TerminalAdapter {
   write(data, callback) {
     if (this._term) {
       this._term.write(data, () => {
-        if (this._scrollLock) this._term.scrollToBottom();
+        if (this._scrollLock) this.scrollToBottom();
         if (callback) callback();
       });
     }
@@ -125,6 +129,11 @@ export class TerminalAdapter {
   scrollToBottom() {
     if (this._term) {
       this._term.scrollToBottom();
+      // xterm.js scrollToBottom() can silently fail during a render cycle.
+      // Re-attempt on the next frame to catch those cases.
+      requestAnimationFrame(() => {
+        if (this._term) this._term.scrollToBottom();
+      });
     }
   }
 
@@ -137,7 +146,26 @@ export class TerminalAdapter {
         : 'Lock scroll to bottom';
     }
     if (this._scrollLock && this._term) {
-      this._term.scrollToBottom();
+      this.scrollToBottom();
+      // Safety-net: poll every 150ms while scroll-lock is on.
+      // Catches cases where xterm.js scrollToBottom() silently fails
+      // (known upstream bug) during rapid output or resize.
+      if (!this._scrollLockInterval) {
+        this._scrollLockInterval = setInterval(() => {
+          if (!this._scrollLock || !this._term) {
+            clearInterval(this._scrollLockInterval);
+            this._scrollLockInterval = null;
+            return;
+          }
+          const buf = this._term.buffer.active;
+          if (buf.viewportY < buf.baseY) {
+            this._term.scrollToBottom();
+          }
+        }, 150);
+      }
+    } else if (this._scrollLockInterval) {
+      clearInterval(this._scrollLockInterval);
+      this._scrollLockInterval = null;
     }
   }
 
@@ -146,6 +174,10 @@ export class TerminalAdapter {
   }
 
   dispose() {
+    if (this._scrollLockInterval) {
+      clearInterval(this._scrollLockInterval);
+      this._scrollLockInterval = null;
+    }
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
     }

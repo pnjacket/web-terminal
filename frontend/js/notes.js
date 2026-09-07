@@ -1,3 +1,5 @@
+import { trapFocus } from './utils.js';
+
 export class NoteEditor {
   constructor(sessionId, sessionNameGetter) {
     this.sessionId = sessionId;
@@ -175,11 +177,11 @@ export class NoteEditor {
 
     this._confirmAction = null;
     document.getElementById('editor-confirm-cancel').addEventListener('click', () => {
-      document.getElementById('editor-confirm').style.display = 'none';
+      this._hideConfirm();
       this._confirmAction = null;
     });
     document.getElementById('editor-confirm-ok').addEventListener('click', () => {
-      document.getElementById('editor-confirm').style.display = 'none';
+      this._hideConfirm();
       if (this._confirmAction) {
         this._confirmAction();
         this._confirmAction = null;
@@ -236,7 +238,7 @@ export class NoteEditor {
     document.getElementById('editor-confirm-msg').textContent =
       `This will permanently delete tab '${tab.name}'.`;
     this._confirmAction = () => this._doDeleteCurrent();
-    document.getElementById('editor-confirm').style.display = 'flex';
+    this._showConfirm();
   }
 
   deleteAllReadonly() {
@@ -246,7 +248,21 @@ export class NoteEditor {
     document.getElementById('editor-confirm-msg').textContent =
       `This will permanently delete ${count} read-only tab${count !== 1 ? 's' : ''}.`;
     this._confirmAction = () => this._doDeleteReadonly();
-    document.getElementById('editor-confirm').style.display = 'flex';
+    this._showConfirm();
+  }
+
+  _showConfirm() {
+    const el = document.getElementById('editor-confirm');
+    el.style.display = 'flex';
+    this._confirmTrap = trapFocus(el);
+  }
+
+  _hideConfirm() {
+    document.getElementById('editor-confirm').style.display = 'none';
+    if (this._confirmTrap) {
+      this._confirmTrap();
+      this._confirmTrap = null;
+    }
   }
 
   prependContent(text) {

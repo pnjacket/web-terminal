@@ -31,6 +31,16 @@ type wsMessage struct {
 	Rows uint16 `json:"rows,omitempty"`
 }
 
+// outChanCap bounds the per-client PTY output pump buffer (performance budget
+// constant — guarded by TestOutChanCapBudget).
+const outChanCap = 256
+
+// resizeDimsValid is the INV-RESIZE-POSITIVE-DIMS guard: a resize frame is
+// applied only when both dimensions are strictly positive.
+func resizeDimsValid(cols, rows uint16) bool {
+	return cols > 0 && rows > 0
+}
+
 func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	s, ok := h.manager.Get(id)
@@ -61,7 +71,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 		return conn.WriteJSON(msg)
 	}
 
-	outChan := make(chan []byte, 256)
+	outChan := make(chan []byte, outChanCap)
 	kick := s.SetClient(outChan)        // also sets s.Connected = true; kicks any prior client
 	defer s.ClearClient(outChan)        // closes outChan + clears session state if still owner
 
@@ -148,7 +158,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 		case "resize":
-			if msg.Cols > 0 && msg.Rows > 0 {
+			if resizeDimsValid(msg.Cols, msg.Rows) {
 				if err := pty.Setsize(s.PTY(), &pty.Winsize{
 					Rows: msg.Rows,
 					Cols: msg.Cols,

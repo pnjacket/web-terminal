@@ -1,0 +1,143 @@
+# Product-Profile Manifest — web-terminal
+# Source of truth for this doc set (STANDARD Part 7). The human index README.md is DERIVED from this file.
+product: web-terminal
+packaging: per-concern
+authoring_granularity: fine
+authored_against: v1.2.0            # signed release tag of the Dictum standard this set was authored against
+
+# Reverse-authored from existing code (STANDARD Part 10f) — this is an as-built baseline whose
+# intent-level sections were interviewed/inferred, not specified up front.
+provenance:
+  authored: reverse-from-code
+  base_ref: c544a3c
+  base_ref_note: "working tree was DIRTY at excavation (uncommitted changes in frontend/js/terminal.js) — recorded as provenance smell"
+  by: doc-excavate
+
+traits:
+  interface_kinds: [http, events, ui]   # chi HTTP routes; WS message envelope (typed events); 2-screen browser UI
+  interactive_ui: true
+  deployed_service: true
+  persists_data: true                   # file-based presets.json; sessions in-memory; notes in browser localStorage
+  third_party_deps: true
+  perf_scale_needs: true                # coded caps (scrollback, drop-on-full, backoff) → Performance in-scope
+  multi_locale: false
+  commercial: false                     # confirmed at interview (no Business & Legal)
+  regulated: false                      # confirmed at interview
+  security_risk: [network]              # unauthenticated shell execution surface, trusted-network policy
+  code_authorship: model-authored       # interview-confirmed → Governance source-provenance detection pass owed
+
+concerns:
+  product-and-requirements:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - market-competitive-context      # absent — personal tool; no market/competitive subject exists
+  domain-and-data:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - migrations-versioning           # absent — no DB/schema evolution; plain JSON file + localStorage docs
+      - data-classification-tags        # absent — operator confirmed: no PII, no sensitive fields, no secrets
+  architecture:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - scalability-resilience-patterns # absent — single-user trust-by-network tool; no scaling subject
+  interfaces-and-contracts:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - cli-surface                     # absent — single server binary, env-only config, no CLI
+      - pagination-filtering-rate-limit-conventions  # absent — single user; collections are tiny and complete
+      - versioning-compatibility        # absent — no API versioning scheme exists; single-client-pairs-with-server deploy
+  quality-and-testing:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - manual-exploratory              # absent — no defined manual-exploratory process; ad hoc only
+      - specialized-testing             # absent — no load/fuzz/pen-test subject for a single-user LAN tool
+  delivery-process:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - external-tracker-binding        # absent — no external tracker in use; work is tracked informally by owner
+  security-and-privacy:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - authentication-mechanism        # absent — trusted-network deployment policy is the accepted stance (interview-confirmed)
+      - authorization                   # absent — single implicit anonymous operator; no roles exist
+      - session-management              # absent — no authN sessions (terminal "sessions" are not an auth surface)
+      - encryption                      # absent — product has no TLS layer; transport delegated to deployment reverse proxy
+      - data-protection-mechanisms-per-sensitive-field  # absent — no PII/sensitive fields exist (operator-confirmed)
+  governance-and-compliance:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - compliance-framework-mapping    # absent — not regulated (interview-confirmed)
+      - audit-requirements              # absent — no external audit obligation
+      - consent-management              # absent — all data subjects is the operator themselves
+      - records-retention-data-residency # absent — personal data on operator-owned host; no retention regime
+      - data-handling-policy            # absent — sole data is the operator's own (presets, notes)
+  user-experience:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - component-reuse-design-system-binding  # absent — zero-dependency hand-rolled UI, no component library exists
+  operations-and-infrastructure:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - provisioning-iac                # absent — hosts provisioned manually by the operator
+      - capacity-scaling                # absent — single-user load; no capacity subject
+      - backups-disaster-recovery       # deferred — presets volume has no formal backup policy (re-entry note in Ops Non-goals)
+  observability-and-monitoring:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - alerting-rules                  # absent — operator watches host ad hoc; nothing owed (interview-confirmed)
+      - dashboards                      # absent — none exist or planned
+      - slis-slos                       # absent — no availability target promised
+      - audit-trail-mechanism           # absent — no audit subject under the trusted-network policy
+  integrations-and-external-dependencies:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - data-mapping                    # absent — no external service integrations; deps are libraries/vendored assets only
+  performance-and-scalability:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - perf-targets                    # absent — no SLA/response-time targets; single-user best-effort (interview-confirmed)
+      - scaling-strategy-capacity-model # absent — no scaling subject
+      - load-profiles                   # absent — no workload model beyond "one human typing" (DocLevelup-confirmed)
+      - bottleneck-analysis             # absent — hot spot already adjudicated as ADR-0004; no analysis activity owed (DocLevelup-confirmed)
+  accessibility-and-internationalization:
+    in_scope: true
+    current_rung: contract-grade
+    target_rung: contract-grade
+    out_of_scope_subaspects:
+      - a11y-conformance                # deferred — best-effort hygiene only, no formal WCAG level (re-entry note in a11y Non-goals)
+      - string-externalization          # absent — single-locale English UI
+      - locale-formats                  # absent — single-locale English UI
+      - rtl-support                     # absent — single-locale English UI
+      - pluralization                   # absent — single-locale English UI
+      - translation-process             # absent — single-locale English UI
+  # business-and-legal: in_scope false — commercial=false, interview-confirmed
+
+reference_granularity: entity
+tombstones: {}
+staleness: {}

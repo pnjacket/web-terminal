@@ -27,3 +27,12 @@ Thumbs.db
 
 # Docker volume data (if mounted locally)
 data/
+
+# Playwright artifacts
+frontend/test-results/
+frontend/playwright-report/
+
+# Local tool caches
+node_modules/
+frontend/node_modules/
+.vite/

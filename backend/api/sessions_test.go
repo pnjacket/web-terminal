@@ -115,6 +115,67 @@ func TestCreateSessionEmptyName(t *testing.T) {
 	}
 }
 
+func TestCreateSessionWhitespaceName(t *testing.T) {
+	srv := newTestServer(t)
+	defer srv.Close()
+
+	for _, body := range []string{`{"name":"   "}`, `{"name":"\t\n "}`} {
+		resp, err := http.Post(srv.URL+"/api/sessions", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusBadRequest {
+			t.Fatalf("whitespace name %q: expected 400, got %d", body, resp.StatusCode)
+		}
+	}
+}
+
+func TestCreateSessionNameTrimmed(t *testing.T) {
+	srv := newTestServer(t)
+	defer srv.Close()
+
+	resp, err := http.Post(srv.URL+"/api/sessions", "application/json",
+		strings.NewReader(`{"name":"  padded  "}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("expected 201, got %d", resp.StatusCode)
+	}
+	var s map[string]interface{}
+	json.NewDecoder(resp.Body).Decode(&s)
+	if s["name"] != "padded" {
+		t.Fatalf("expected trimmed name 'padded', got %v", s["name"])
+	}
+}
+
+func TestCreateSessionNameMaxLen(t *testing.T) {
+	srv := newTestServer(t)
+	defer srv.Close()
+
+	resp64, err := http.Post(srv.URL+"/api/sessions", "application/json",
+		strings.NewReader(`{"name":"`+strings.Repeat("a", 64)+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp64.Body.Close()
+	if resp64.StatusCode != http.StatusCreated {
+		t.Fatalf("64-char name: expected 201, got %d", resp64.StatusCode)
+	}
+
+	resp65, err := http.Post(srv.URL+"/api/sessions", "application/json",
+		strings.NewReader(`{"name":"`+strings.Repeat("a", 65)+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp65.Body.Close()
+	if resp65.StatusCode != http.StatusBadRequest {
+		t.Fatalf("65-char name: expected 400, got %d", resp65.StatusCode)
+	}
+}
+
 func TestCreateSessionConflict(t *testing.T) {
 	srv := newTestServer(t)
 	defer srv.Close()

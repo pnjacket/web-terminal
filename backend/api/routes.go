@@ -18,6 +18,12 @@ func RegisterRoutes(manager *session.Manager, pm *preset.Manager, staticFS fs.FS
 
 	h := &handler{manager: manager, presetManager: pm}
 
+	// Liveness (TELEMETRY-HEALTH / API-HEALTHZ): 200 while the process serves.
+	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("ok"))
+	})
+
 	// REST API
 	r.Get("/api/sessions", h.listSessions)
 	r.Post("/api/sessions", h.createSession)

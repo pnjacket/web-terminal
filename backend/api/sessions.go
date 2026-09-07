@@ -4,11 +4,14 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 
 	"web-terminal/session"
 )
+
+const maxSessionNameLen = 64
 
 func (h *handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	sessions := h.manager.List()
@@ -20,12 +23,17 @@ func (h *handler) createSession(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Name string `json:"name"`
 	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Name == "" {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" || len(name) > maxSessionNameLen {
+		http.Error(w, "invalid session name", http.StatusBadRequest)
+		return
+	}
 
-	s, err := h.manager.Create(req.Name)
+	s, err := h.manager.Create(name)
 	if err != nil {
 		if errors.Is(err, session.ErrNameTaken) {
 			http.Error(w, "session name already in use", http.StatusConflict)

@@ -1,3 +1,4 @@
+import { MAX_RECONNECT_ATTEMPTS, reconnectDelayMs, clampSplitPct } from '/js/policy.js';
 import { escapeHtml, formatRelative } from '/js/utils.js';
 import { TerminalAdapter } from '/js/terminal.js';
 
@@ -133,11 +134,12 @@ let ws = null;
 let reconnectAttempts = 0;
 let hasConnectedOnce = false;
 let replayDone = false;
-const MAX_RECONNECT = 10;
 
 function connect() {
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${window.location.host}/api/sessions/${sessionId}/ws`);
+  // E2E-STANDARD hook: lets tests force a socket close to exercise reconnect.
+  if (typeof window !== 'undefined') window.__ws = ws;
 
   ws.onopen = () => {
     reconnectAttempts = 0;
@@ -200,12 +202,12 @@ function connect() {
 }
 
 function scheduleReconnect() {
-  if (reconnectAttempts >= MAX_RECONNECT) {
+  if (reconnectAttempts >= MAX_RECONNECT_ATTEMPTS) {
     setWsState('disconnected');
     return;
   }
 
-  const delay = Math.min(1000 * (2 ** reconnectAttempts), 10000);
+  const delay = reconnectDelayMs(reconnectAttempts);
   reconnectAttempts++;
   setWsState('reconnecting');
 
@@ -229,10 +231,10 @@ function startResize() {
     const rect = layout.getBoundingClientRect();
     if (vertical) {
       const pct = ((clientY - rect.top) / rect.height) * 100;
-      layout.style.setProperty('--terminal-split-v', Math.min(Math.max(pct, 15), 85) + '%');
+      layout.style.setProperty('--terminal-split-v', clampSplitPct(pct) + '%');
     } else {
       const pct = ((clientX - rect.left) / rect.width) * 100;
-      layout.style.setProperty('--terminal-split', Math.min(Math.max(pct, 15), 85) + '%');
+      layout.style.setProperty('--terminal-split', clampSplitPct(pct) + '%');
     }
   }
 
