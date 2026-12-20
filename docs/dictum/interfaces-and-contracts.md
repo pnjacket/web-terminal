@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [http-rpc-api-surface, event-surface, library-sdk-surface, ui-entrypoints, error-model-catalog]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Interfaces & Contracts — web-terminal
@@ -88,7 +88,7 @@ Error catalog (`ERR-###`, server-side half of `PATTERN-ERROR`; plain-text body =
 | ID | Status · message (exact bytes) | Raised by | Forced-by (tier) |
 |---|---|---|---|
 | `ERR-BODY-INVALID` | 400 `invalid request body` | create-session decode; presets PUT decode | HTTP integration: POST/PUT malformed body (`sessions_test.go`, `presets_test.go`) — **in place** ✓ |
-| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session trim/reject + MAXLEN-64 guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` ✓ |
+| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session trim/reject + `INV-SESSION-NAME-MAXLEN` guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` ✓ |
 | `ERR-NAME-CONFLICT` | 409 `session name already in use` | create-session | integration: create ×2 same name (`TestCreateSessionConflict`) ✓ |
 | `ERR-SESSION-NOT-FOUND` | 404 `session not found` | kill; WS handshake | integration: DELETE/GET unknown uuid ✓ (`TestWSNotFound`) |
 | `ERR-CREATE-FAILED` | 500 `failed to create session` | create-session (PTY/spawn failure) | **in place** — fault-injected failing spawn fn (`errors_test.go TestErrorCreateSession500`) ✓ |

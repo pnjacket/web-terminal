@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [test-pyramid-test-types, coverage-map, quality-bars-gates, real-flow-e2e-standard, test-stage-fidelity-mapping, test-data-strategy]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Quality & Testing — web-terminal

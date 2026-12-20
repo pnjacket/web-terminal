@@ -330,9 +330,7 @@ bindings:
       - { path: backend/preset/perm_test.go, symbol: TestSavedFileMode0600, run: "go -C backend test ./preset -run '^TestSavedFileMode0600$'" }
 
 coverage:
-  fully_bound: [API, ENTITY, LIB, ROUTE, SCREEN]
+  fully_bound: [API, ENTITY, INV, LIB, OUT, ROUTE, SCREEN]
   curated:
     COMPONENT: "realization covered via LIB/API/ENTITY locators and INV asserted_by; no standalone COMPONENT binding (thin compile-time units)"
     EVT: "all frames realized by a single WS dispatcher (locus: backend/api/ws.go:handleWS); per-frame symbols n/a"
-    INV: "enforcement locators + verbatim asserted_by; no silent omissions"
-    OUT: "single emitted document (OUT-NOTES-EXPORT) bound with unit + e2e assertions"

@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [branching-release-versioning, build-playbook-sequence, definition-of-done, verified-build-status-tracking, build-ready-gate-scope, vertical-slice-rule-slice-types, work-item-hierarchy-slice-level]
 current-rung: contract-grade
 status: published
-version: 0.3.0
+version: 0.3.1
 ---
 
 # Delivery Process — web-terminal

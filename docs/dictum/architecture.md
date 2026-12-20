@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [component-decomposition-responsibilities, component-interactions-data-flow, boundaries-isolation-model, logical-deployment-topology, technology-choices, cross-cutting-patterns, adr-register]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Architecture — web-terminal
