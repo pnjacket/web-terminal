@@ -37,7 +37,15 @@ bindings:
       - { path: backend/api/presets.go, symbol: putPresets }
 
   API-RENAME-SESSION:
-    locators: []
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # PATCH /api/sessions/{id}
+      - { path: backend/api/sessions.go, symbol: renameSession }
+    asserted_by:
+      - { path: backend/api/rename_test.go, symbol: TestRenameSession200, run: "go -C backend test ./api -tags dev -run '^TestRenameSession200$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionSameName200, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionSameName200$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionBadBody, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionBadBody$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionNotFound, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionNotFound$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionErrorPrecedence, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionErrorPrecedence$'" }
 
   API-USE-PRESET:
     locators:
@@ -77,6 +85,7 @@ bindings:
     locators:
       - { path: backend/session/model.go, symbol: Session }
       - { path: backend/session/manager.go, symbol: Manager.Create }
+      - { path: backend/session/manager.go, symbol: SessionView }
 
   EVT-WS-CLOSED:
     locators:
@@ -220,41 +229,49 @@ bindings:
       - { path: backend/api/sessions.go, symbol: maxSessionNameLen } # server guard (frontend maxlength is UX, not enforcement)
       - { path: backend/api/sessions.go, symbol: createSession }
       - { path: backend/api/sessions.go, symbol: validSessionName }
+      - { path: backend/api/sessions.go, symbol: renameSession }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
-      - { arm: rename, owed: API-RENAME-SESSION }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLenCodePoints$'", arm: code-points }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionMaxLenCodePoints$'", arm: rename }
 
   INV-SESSION-NAME-REQUIRED:
     locators:
       - { path: backend/api/sessions.go, symbol: createSession }
       - { path: backend/api/sessions.go, symbol: validSessionName }
+      - { path: backend/api/sessions.go, symbol: renameSession }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
-      - { arm: rename, owed: API-RENAME-SESSION }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'", arm: rename }
 
   INV-SESSION-NAME-TRIM:
     locators:
       - { path: backend/api/sessions.go, symbol: createSession } # strings.TrimSpace + reject empty-after-trim
       - { path: backend/api/sessions.go, symbol: validSessionName }
+      - { path: backend/api/sessions.go, symbol: renameSession }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
-      - { arm: rename, owed: API-RENAME-SESSION }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'", arm: rename }
 
   INV-SESSION-NAME-UNIQUE:
     locators:
       - { path: backend/session/manager.go, symbol: Manager.Create }
+      - { path: backend/session/manager.go, symbol: Manager.Rename }
     asserted_by:
       - { path: backend/session/manager_test.go, symbol: TestCreateNameUniqueness, run: "go -C backend test ./session -run '^TestCreateNameUniqueness$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
-      - { arm: rename, owed: API-RENAME-SESSION } # 409 on rename, incl. two concurrent renames to one name
+      - { path: backend/session/rename_test.go, symbol: TestRenameConcurrentOneWins, run: "go -C backend test ./session -run '^TestRenameConcurrentOneWins$'", arm: rename }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionConflict$'", arm: rename }
 
   INV-SESSION-RENAME-PRESERVES:
-    locators: []
+    locators:
+      - { path: backend/session/manager.go, symbol: Manager.Rename }
+    asserted_by:
+      - { path: backend/session/rename_test.go, symbol: TestRenamePreservesSession, run: "go -C backend test ./session -run '^TestRenamePreservesSession$'" }
 
   INV-SPLIT-CLAMP:
     locators:
