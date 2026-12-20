@@ -7,7 +7,7 @@ trigger: interactive_ui
 in-scope-subaspects: [navigation-ia-contract, screen-specifications, states, user-journeys, responsive-layout]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.3.0
 ---
 
 # User Experience — web-terminal
@@ -36,7 +36,8 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 - **REQ-NAV — `NAV-IA`.** Flat two-screen IA: `/` (list) → Connect → `/session/{id}` (terminal); Kill returns/stays on list; no auth/guards (Security `SEC-TRUST-BOUNDARY`), no breadcrumbs beyond "back to list" (browser back / logo).
 - **REQ-LANDING — `SCREEN-LANDING` realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`.** Session table (name, status dot connected/idle, created_at desc, Connect/Kill per row); empty-state ("No active sessions"); new-session modal (text input `maxlength=64`, Create/Cancel, Enter/Esc); Presets button opens full-screen `LIB-PRESET-UI` editor; 5s auto-refresh. See `INV-SESSION-NAME-*`.
 - **REQ-SESSION — `SCREEN-SESSION` realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`, `CAP-NOTES`.** Split of terminal (`LIB-TERMINAL-ADAPTER`) | editor (`LIB-NOTE-EDITOR`); drag resizer (`INV-SPLIT-CLAMP-15-85`, mouse+touch); editor collapse toggle; status bar (name/created/last-active/state + Reconnect button); WS auto-reconnect (`INV-WS-RECONNECT-POLICY`); scroll-lock floating button; PresetPopup (recent presets → insert).
-- **REQ-STATES — see state registers.** Landing: loading / empty / populated / error. Session ambient/display states: connecting / connected / **reconnecting** (backoff) / **displaced** / **session-ended (overlay)** / disconnected. Notes: editable / readonly-after-send (`INV-NOTE-SEND-MARKS-READONLY`).
+- **REQ-RENAME — `CONTROL-RENAME`, on both screens.** A session is renamed in place from its landing-page row and from the session page's status bar, with one shared control behavior (see Contracts). The new name reaches an open session tab at once (`EVT-WS-RENAMED`) and the landing list by its next refresh; available on phone/tablet layouts with the same control.
+- **REQ-STATES — see state registers.** Landing: loading / empty / populated / error. Rename control (both screens): `STATE-RENAME`. Session ambient/display states: connecting / connected / **reconnecting** (backoff) / **displaced** / **session-ended (overlay)** / disconnected. Notes: editable / readonly-after-send (`INV-NOTE-SEND-MARKS-READONLY`).
 - **REQ-RESPONSIVE — `RESPONSIVE-LAYOUT`.** `matchMedia('(max-width:768px)')`: terminal/editor split flips vertical; touch handlers mirrored from mouse.
 - **REQ-JOURNEY — see journey register.** Journeys are the real-flow-E2E traversal spec (input to Quality `E2E-STANDARD`); deeper *why/emotional* narration: `absent` (personal tool — trait fact). **Owner-asserted**: narration stays out of scope by design.
 
@@ -54,6 +55,7 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 
 *Happy (create→attach→work→note):* covered in Product. 
 *Interrupted:* laptop sleeps during a session → WS drops → status bar "Reconnecting…" with backoff (≤10 tries / ≤10s) → on success output replay catches up (first `output` treated as replay → viewport restore); after 10 fails → "Disconnected (Manual Reconnect)" + explicit Reconnect button.
+*Rename from the list while the session is open:* the operator clicks the pencil next to "build" on the landing page, types "deploy", presses Enter → the row shows "deploy"; the session's open tab changes its title and status bar to "deploy" without reloading. Typing a name another session holds instead → "Name already in use" under the field, the edit stays open with the typed text.
 *Displaced:* open the same session in a second tab → first tab receives `displaced` → stops reconnecting, shows displaced message (reclaim = reload page, REQ-DISPLACED-RECLAIM); second tab active.
 
 ## Design Decisions
@@ -62,15 +64,21 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 |---|---|
 | Server-routed pages, no client router | Two URLs; keeps the no-build vanilla-JS constraint (`ADR-0002`). Rationale owner-ratified. |
 | Notes/presets as right-panel over the terminal, not separate screens | They are per-session workflow aids tightly coupled to the terminal; keep one context. |
+| Rename by pencil button, not by clicking the name | On the landing page the name sits next to the Connect action; a separate button keeps both targets unambiguous and keyboard-reachable on both screens. |
+| Leaving the rename field saves | Matches common inline editors; Escape is the explicit way out, so an accidental blur never discards typing. |
 | Explicit Reconnect affordance + auto-reconnect with capped backoff | Live WS is flaky on networks; bound retries prevent a runaway reconnect storm. |
 
 ## Contracts
 
 Screens:
 
-- `SCREEN-LANDING` — route `/` (`ROUTE-LANDING-PAGE`); guard: none (enabling condition: always; `SEC-TRUST-BOUNDARY` network perimeter). Realizes `CAP-SESSION-MGMT` (calls `API-LIST-SESSIONS`/`API-CREATE-SESSION`/`API-KILL-SESSION`) + `CAP-PRESET-MGMT` (`API-*-PRESETS` via `LIB-PRESET-UI`). Required states: `STATE-LANDING`. **Interactive controls (default/empty-input states):** name input (default empty; **empty submit → inline "required" error, modal stays open**; `maxlength=64`; Enter submits, Esc closes), Create (disabled-path = error copy inline), Cancel, per-row Connect (navigation), per-row Kill (immediate, no confirm — as-built ⚠), Presets button (opens preset-editor modal). Auto-refresh 5 s (client-local ambient: silent list swap; failure → REQ-LANDING-ERROR banner, **landed**). Files: `frontend/index.html`, `js/landing.js`.
-- `SCREEN-SESSION` — route `/session/{id}` (`ROUTE-SESSION-PAGE`); **enabling condition: `{id}` exists server-side** (unknown id → WS connect fails; terminal shows no session — as-built ⚠, see Interfaces ERR catalog); realizes `CAP-SESSION-MGMT` (`API-WS-SESSION` + `EVT-WS-*`), `CAP-NOTES` (`LIB-NOTE-EDITOR`), `CAP-PRESET-MGMT` (`LIB-PRESET-UI`). Required states: `STATE-SESSION-CONNECTION`, `STATE-NOTES`. **Interactive controls (default/empty-input states):** terminal (input live only when connected; keystrokes buffered nowhere — disconnect drops input), Reconnect button (visible in reconnecting/disconnected), scroll-lock toggle (default unlocked), split resizer (drag; default ~50%, clamps `INV-SPLIT-CLAMP-15-85`), editor collapse toggle (default **open**, REQ-NOTES-IA), note tabs (create/switch/delete; delete of readonly tabs → confirm modal; ≥1 tab invariant), note textarea (default empty; **blank/whitespace-only Send → silent no-op**, `notes.js:194`), Send (flips readonly), Copy, Export (`OUT-NOTES-EXPORT`), PresetPopup item click → insert-at-cursor. Kill from this screen: none (kill happens from list — as-built).
+- `SCREEN-LANDING` — route `/` (`ROUTE-LANDING-PAGE`); guard: none (enabling condition: always; `SEC-TRUST-BOUNDARY` network perimeter). Realizes `CAP-SESSION-MGMT` (calls `API-LIST-SESSIONS`/`API-CREATE-SESSION`/`API-KILL-SESSION`) + `CAP-PRESET-MGMT` (`API-*-PRESETS` via `LIB-PRESET-UI`). Required states: `STATE-LANDING`. **Interactive controls (default/empty-input states):** name input (default empty; **empty submit → inline "required" error, modal stays open**; `maxlength=64`; Enter submits, Esc closes), Create (disabled-path = error copy inline), Cancel, per-row Connect (navigation), per-row Rename (`CONTROL-RENAME`; calls `API-RENAME-SESSION`), per-row Kill (immediate, no confirm — as-built ⚠), Presets button (opens preset-editor modal). Auto-refresh 5 s (client-local ambient: silent list swap; failure → REQ-LANDING-ERROR banner, **landed**; a row whose rename is `editing`/`saving`/`error` keeps its field and typed text across a refresh, other rows update; a row whose session vanished is removed even if editing). Files: `frontend/index.html`, `js/landing.js`.
+- `SCREEN-SESSION` — route `/session/{id}` (`ROUTE-SESSION-PAGE`); **enabling condition: `{id}` exists server-side** (unknown id → WS connect fails; terminal shows no session — as-built ⚠, see Interfaces ERR catalog); realizes `CAP-SESSION-MGMT` (`API-WS-SESSION` + `EVT-WS-*`), `CAP-NOTES` (`LIB-NOTE-EDITOR`), `CAP-PRESET-MGMT` (`LIB-PRESET-UI`). Required states: `STATE-SESSION-CONNECTION`, `STATE-NOTES`. **Interactive controls (default/empty-input states):** terminal (input live only when connected; keystrokes buffered nowhere — disconnect drops input), Reconnect button (visible in reconnecting/disconnected), scroll-lock toggle (default unlocked), split resizer (drag; default ~50%, clamps `INV-SPLIT-CLAMP-15-85`), editor collapse toggle (default **open**, REQ-NOTES-IA), note tabs (create/switch/delete; delete of readonly tabs → confirm modal; ≥1 tab invariant), note textarea (default empty; **blank/whitespace-only Send → silent no-op**, `notes.js:194`), Send (flips readonly), Copy, Export (`OUT-NOTES-EXPORT`), PresetPopup item click → insert-at-cursor. Status-bar Rename (`CONTROL-RENAME`; calls `API-RENAME-SESSION`). **Name source:** the page reads its session's name from `API-LIST-SESSIONS` on every attach and re-attach, and applies `EVT-WS-RENAMED` on arrival — each updates the document title, the status-bar name and the notes-export name; if a rename editor is open at that moment, the underlying name updates but the field and its typed text are left alone. Kill from this screen: none (kill happens from list — as-built).
 - Modal-surface classification: see REQ-MODAL-CONTRACT (all four overlays classified; `session-ended` = ambient layer triggered by `EVT-WS-CLOSED`).
+
+Shared control:
+
+- `CONTROL-RENAME` — a pencil icon button beside the session name (landing row; session status bar), named "Rename session" for assistive tech. Activating it swaps the name for a text field pre-filled with the current name, text selected, focus in the field, `maxlength=64` as a hint (the server rule, `INV-SESSION-NAME-MAXLEN-64`, is authoritative). **Save** = Enter, or the field losing focus. **Cancel** = Escape: restore the name, no request, focus back on the pencil button. A save whose trimmed value equals the current name closes the field without a request. A save sends `API-RENAME-SESSION`; on 200 the field closes showing the server's name and focus returns to the pencil button. Errors keep the field open with the typed text and show inline copy under it: empty after trimming → "Name is required" (no request sent); 400 → "Name is required" / "Name is too long" (decided client-side by the same trim and code-point count); 409 → "Name already in use"; 404 → "Session no longer exists" (landing: the row leaves on the next refresh; session page: the existing session-ended state follows from `EVT-WS-CLOSED`); network or 5xx failure → "Couldn't rename — try again". Touch: the same button and field; the on-screen keyboard's Enter/Done saves, tapping away saves. Results are not announced to screen readers (`A11Y-ANNOUNCE-EXCLUDED`).
 
 Navigation & layout:
 
@@ -81,12 +89,14 @@ State register (display + ambient/live):
 
 - `STATE-LANDING` — loading / empty / populated / fetch-error. fetch-error is now a **visible recoverable state** (`#load-error` banner + Retry button, REQ-LANDING-ERROR — **landed**, e2e-proven including recovery-via-retry).
 - `STATE-SESSION-CONNECTION` — connecting / connected / reconnecting (attempt n≤10, backoff) / disconnected-manual / displaced / session-ended (overlay, `EVT-WS-CLOSED`). Backfill indicator: `absent` by acceptance (REQ-BACKFILL). Ambient-register externals — presence / typing / unread dividers: `absent` (single-operator, trait fact); server-pushed error frames: `absent` (no `EVT-*-ERROR` in the frame set — failures surface as socket close / `EVT-WS-CLOSED`, as-built).
+- `STATE-RENAME` — per control instance: idle (name shown, pencil enabled) / editing (field open) / saving (request in flight; field read-only, further saves ignored) / error (field open, inline message; editing again clears it) → idle on success or Escape.
 - `STATE-NOTES` — editable / readonly (post-send, `INV-NOTE-SEND-MARKS-READONLY`) / always≥1-tab (`INV-NOTE-ALWAYS-ONE-TAB`).
 
 Journeys (E2E traversal spec; narration `absent` per REQ-JOURNEY):
 
 - `JOURNEY-ATTACH-WORK` — list → create/reuse → connect → type → optionally preset-insert → note-draft → Send-to-terminal → kill. Primary path; realized desktop journey.
 - `JOURNEY-REATTACH` — reopen later / auto-reconnect / handle displacement; **reclaim = reload the page** (REQ-DISPLACED-RECLAIM — decision closes the old gap).
+- `JOURNEY-RENAME` — list → rename a session from its row → connect → see the new name as the tab title → rename again from the status bar → back to the list, which shows the latest name; with the session open in another tab, a rename from the list retitles that tab without a reload; a duplicate or empty name shows its error and the edit stays open; Escape cancels. Also driven on the phone viewport (`REQ-MOBILE-JOURNEY`).
 - `JOURNEY-MOBILE-ATTACH` — secondary journey (Product `REQ-MOBILE-JOURNEY`): phone viewport → list → connect → observe output → minimal input. **Proven**: `frontend/e2e/mobile/journey.spec.js` (390×844 mobile project) green against the compose artifact.
 
 ## Acceptance criteria
@@ -96,6 +106,6 @@ Journeys (E2E traversal spec; narration `absent` per REQ-JOURNEY):
 - Both `SCREEN-*`: route, enabling condition, realizes-CAP, called `API-*`/`EVT-*`, state registers, full control list with default/empty-input behaviors ✓ (each control row observable; E2E-STANDARD battery is its operational twin).
 - Ambient register: server-pushed (connection) enumerated; presence/typing/unread + error frames given explicit `absent` dispositions (no silent omissions); client-local ambient (auto-refresh, replay-backfill) dispositioned ✓.
 - Overlays classified (modals/layer); modal integrity bar (REQ-MODAL-CONTRACT) **met**: `trapFocus` wired into all four overlays (landing modal, preset editor, preset popup, notes delete-confirm); unit (`trap-focus.test.js`) + e2e (12-Tab containment, Esc restore-to-opener) green ✓.
-- Journeys: 3 rows incl. mobile; journey→E2E wiring **discharged** (mobile project in the battery) ✓.
+- Journeys: 4 rows incl. mobile (`JOURNEY-RENAME` E2E owed); journey→E2E wiring **discharged** (mobile project in the battery) ✓.
 - Component-reuse rule: `absent` library → in-product consistency rule held by screen specs ✓.
 - **Residuals:** keyboard-inertness defect slice, REQ-LANDING-ERROR (rides `PATTERN-ERROR` fix), mobile journey E2E row; `Verified` gated by Quality/Delivery E2E, not claimed.

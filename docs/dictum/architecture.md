@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [component-decomposition-responsibilities, component-interactions-data-flow, boundaries-isolation-model, logical-deployment-topology, technology-choices, cross-cutting-patterns, adr-register]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Architecture — web-terminal
@@ -28,6 +28,7 @@ Two-plane architecture: a single Go HTTP/WS server binary (`backend/`) that owns
 
 - **REQ-COMPONENTS — see Contracts (`COMPONENT-###`, `PATTERN-###`).** Every component carries responsibility + owned interfaces + dependencies.
 - **REQ-FLOW-SESSION-CREATE** — `SCREEN-LANDING` → `POST API-CREATE-SESSION` → `COMPONENT-API-SERVER` → `LIB-SESSION-MANAGER.Create` → `COMPONENT-PTY-HOST` spawns `bash --login` → returns `ENTITY-SESSION`.
+- **REQ-FLOW-SESSION-RENAME** — `SCREEN-LANDING` or `SCREEN-SESSION` → `PATCH API-RENAME-SESSION` → `COMPONENT-API-SERVER` → `LIB-SESSION-MANAGER` rename (trim/validate, then uniqueness check and name write as one step under the registry lock) → if a client is attached, the session's client channel delivers `EVT-WS-RENAMED` → returns `ENTITY-SESSION`. The PTY host is not involved.
 - **REQ-FLOW-TERMINAL-IO** — browser `LIB-TERMINAL-ADAPTER` ⇄ `API-WS-SESSION` ⇄ PTY: input frames write to PTY; PTY output is appended to scrollback, fanned to the client `outChan`, and sent as output frames (see EVT in Interfaces). Drop-on-full is deliberate (ADR-0004).
 - **REQ-FLOW-PRESETS** — `LIB-PRESET-UI` → `API-GET-PRESETS`/`API-PUT-PRESETS` → `LIB-PRESET-MANAGER` → atomic file at `CONFIG-PRESET-FILE`.
 - **REQ-FLOW-NOTES** — `LIB-NOTE-EDITOR` reads/writes `ENTITY-NOTE-TAB` in localStorage; Send reaches the terminal only in-browser via window-global facades — no server involvement.
@@ -64,7 +65,7 @@ Two-plane architecture: a single Go HTTP/WS server binary (`backend/`) that owns
 Components (each: responsibility · owned interfaces · dependencies):
 
 - `COMPONENT-API-SERVER` — HTTP/WS router + handlers (`backend/api/*`, chi). **Owns:** all HTTP/WS surface → realizes `API-*`, `EVT-WS-*`, `ROUTE-*`. **Deps →** `COMPONENT-SESSION-MGR`, `COMPONENT-PRESET-MGR`, `COMPONENT-STATIC-HOST`.
-- `COMPONENT-SESSION-MGR` — in-memory session registry + lifecycle (`backend/session/manager.go`, `LIB-SESSION-MANAGER`). **Owns:** session CRUD, name-uniqueness, `ENTITY-SESSION`. **Deps →** `COMPONENT-PTY-HOST`.
+- `COMPONENT-SESSION-MGR` — in-memory session registry + lifecycle (`backend/session/manager.go`, `LIB-SESSION-MANAGER`). **Owns:** session CRUD incl. rename, name-uniqueness across create and rename, `ENTITY-SESSION`. **Deps →** `COMPONENT-PTY-HOST`.
 - `COMPONENT-PTY-HOST` — PTY spawn/read/resize + per-session output fan-out (`backend/session/pty.go`, `DEP-GO-PTY`). **Owns:** scrollback write path (`INV-SCROLLBACK-CAP-1MB`), drop-on-full (`ADR-0004`). **Deps →** `DEP-GO-PTY` (external).
 - `COMPONENT-PRESET-MGR` — preset store load/save/MRU + atomic persistence (`backend/preset/manager.go`, `LIB-PRESET-MANAGER`). **Owns:** `ENTITY-PRESET-STORE`, `INV-MRU-*`, `INV-PRESETS-ATOMIC-WRITE`. **Deps →** filesystem at `CONFIG-PRESET-FILE`.
 - `COMPONENT-STATIC-HOST` — static/page serving from the binary (`static_dev.go`/`static_prod.go`, wired in `routes.go`). **Owns:** `CAP-APP-HOSTING` realization, `ROUTE-*`. **Deps →** build tag (`dev`→`os.DirFS`, prod→`//go:embed static`).
