@@ -7,7 +7,7 @@ trigger: deployed_service
 in-scope-subaspects: [per-component-telemetry, log-audit-retention]
 current-rung: contract-grade
 status: published
-version: 0.3.0
+version: 0.3.1
 ---
 
 # Observability & Monitoring — web-terminal
@@ -34,7 +34,7 @@ All **absent** — interview-confirmed nothing is owed (single-user, single-cont
 
 ## Open Questions
 
-- None. Correlation id → **absent by acceptance** (owner decision this pass: session names + timestamps are greppable enough for one operator; structured logging/ids never promised). Health + logging-limits: decided **and landed**, not questions.
+- None. Correlation id → **absent by acceptance** (owner decision this pass: session ids (in app log lines and access-log request paths) + timestamps are greppable enough for one operator; session names are not used for correlation because a rename changes them mid-session; structured logging/ids never promised). Health + logging-limits: decided **and landed**, not questions.
 
 ## Dependencies & Cross-references
 

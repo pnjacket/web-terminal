@@ -36,6 +36,9 @@ bindings:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # PUT /api/presets
       - { path: backend/api/presets.go, symbol: putPresets }
 
+  API-RENAME-SESSION:
+    locators: []
+
   API-USE-PRESET:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # POST /api/presets/{id}/use
@@ -94,6 +97,9 @@ bindings:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS } # scrollback replay + outChan pump
       - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(output)
+
+  EVT-WS-RENAMED:
+    locators: []
 
   EVT-WS-RESIZE:
     locators:
@@ -235,6 +241,9 @@ bindings:
     asserted_by:
       - { path: backend/session/manager_test.go, symbol: TestCreateNameUniqueness, run: "go -C backend test ./session -run '^TestCreateNameUniqueness$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
+
+  INV-SESSION-RENAME-PRESERVES:
+    locators: []
 
   INV-SPLIT-CLAMP:
     locators:
