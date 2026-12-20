@@ -100,6 +100,76 @@ func (m *Manager) Create(name string) (*Session, error) {
 	return s, nil
 }
 
+// SessionView is a point-in-time copy of a session's public fields, the
+// ENTITY-SESSION wire shape. Build it with the manager's lock held so a
+// concurrent rename can't be observed half-way (Name is written under m.mu).
+type SessionView struct {
+	ID         string    `json:"id"`
+	Name       string    `json:"name"`
+	CreatedAt  time.Time `json:"created_at"`
+	LastActive time.Time `json:"last_active"`
+	Connected  bool      `json:"connected"`
+}
+
+// view copies s's public fields; the caller holds m.mu (read or write).
+func (s *Session) view() SessionView {
+	s.outMu.Lock()
+	connected := s.Connected
+	s.outMu.Unlock()
+	return SessionView{
+		ID:         s.ID,
+		Name:       s.Name,
+		CreatedAt:  s.CreatedAt,
+		LastActive: s.LastActive,
+		Connected:  connected,
+	}
+}
+
+// Views returns a copy of every active session's public fields.
+func (m *Manager) Views() []SessionView {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	list := make([]SessionView, 0, len(m.sessions))
+	for _, s := range m.sessions {
+		list = append(list, s.view())
+	}
+	return list
+}
+
+// ViewOf returns a copy of s's public fields, read under the manager's lock.
+func (m *Manager) ViewOf(s *Session) SessionView {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return s.view()
+}
+
+// Rename sets the name of session id (API-RENAME-SESSION). The existence check,
+// the uniqueness check against every other session (exact, case-sensitive) and
+// the write happen under one lock, so of two racing requests for one name
+// exactly one wins (INV-SESSION-NAME-UNIQUE). Renaming to the current name is a
+// no-op: changed is false. Only the name changes (INV-SESSION-RENAME-PRESERVES).
+// name must already be trimmed and validated by the caller.
+func (m *Manager) Rename(id, name string) (view SessionView, changed bool, err error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	s, ok := m.sessions[id]
+	if !ok {
+		return SessionView{}, false, ErrNotFound
+	}
+	if s.Name == name {
+		return s.view(), false, nil
+	}
+	for otherID, other := range m.sessions {
+		if otherID != id && other.Name == name {
+			return SessionView{}, false, ErrNameTaken
+		}
+	}
+	s.Name = name
+	return s.view(), true, nil
+}
+
 func (m *Manager) List() []*Session {
 	m.mu.RLock()
 	defer m.mu.RUnlock()

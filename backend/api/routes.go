@@ -27,6 +27,7 @@ func RegisterRoutes(manager *session.Manager, pm *preset.Manager, staticFS fs.FS
 	// REST API
 	r.Get("/api/sessions", h.listSessions)
 	r.Post("/api/sessions", h.createSession)
+	r.Patch("/api/sessions/{id}", h.renameSession)
 	r.Delete("/api/sessions/{id}", h.killSession)
 
 	// WebSocket

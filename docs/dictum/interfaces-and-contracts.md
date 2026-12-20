@@ -92,10 +92,10 @@ Error catalog (`ERR-###`, server-side half of `PATTERN-ERROR`; plain-text body =
 
 | ID | Status · message (exact bytes) | Raised by | Forced-by (tier) |
 |---|---|---|---|
-| `ERR-BODY-INVALID` | 400 `invalid request body` | create-session decode; rename-session decode; presets PUT decode | HTTP integration: POST/PUT malformed body (`sessions_test.go`, `presets_test.go`) — **in place** ✓; PATCH malformed body — owed |
-| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session and rename-session trim/reject + `INV-SESSION-NAME-MAXLEN` guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` + `NameMaxLenCodePoints` ✓ (create); rename path — owed |
-| `ERR-NAME-CONFLICT` | 409 `session name already in use` | create-session; rename-session (rename-path proof owed) | integration: create ×2 same name (`TestCreateSessionConflict`) ✓ |
-| `ERR-SESSION-NOT-FOUND` | 404 `session not found` | kill; rename; WS handshake | integration: DELETE/GET unknown uuid ✓ (`TestWSNotFound`); PATCH unknown uuid — owed |
+| `ERR-BODY-INVALID` | 400 `invalid request body` | create-session decode; rename-session decode; presets PUT decode | HTTP integration: POST/PUT malformed body (`sessions_test.go`, `presets_test.go`) — **in place** ✓; PATCH malformed / non-string name (`TestRenameSessionBadBody`) ✓ |
+| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session and rename-session trim/reject + `INV-SESSION-NAME-MAXLEN` guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` + `NameMaxLenCodePoints` ✓ (create); `TestRenameSessionInvalidName` ✓ (rename) |
+| `ERR-NAME-CONFLICT` | 409 `session name already in use` | create-session; rename-session | integration: create ×2 same name (`TestCreateSessionConflict`), rename to a taken name (`TestRenameSessionConflict`) ✓ |
+| `ERR-SESSION-NOT-FOUND` | 404 `session not found` | kill; rename; WS handshake | integration: DELETE/GET unknown uuid ✓ (`TestWSNotFound`); PATCH unknown uuid (`TestRenameSessionNotFound`) ✓ |
 | `ERR-CREATE-FAILED` | 500 `failed to create session` | create-session (PTY/spawn failure) | **in place** — fault-injected failing spawn fn (`errors_test.go TestErrorCreateSession500`) ✓ |
 | `ERR-KILL-FAILED` | 500 `failed to kill session` | kill | no automated proof; **accept** (rare path: kill fails only if the PTY fd is already dead; pattern-uniform) |
 | `ERR-PRESET-SAVE-FAILED` | 500 `failed to save presets` | PUT | **in place** — fault-injected unwritable preset path (`errors_test.go TestErrorPutPresets500`) ✓ |
@@ -144,9 +144,9 @@ Emitted document:
 **Contract-grade self-assessment** (bar: every element signature + typed I/O projection + optionality/empty-value + total error catalog + pre/postconditions + side-effects + owner + served CAP; event-surface parity incl. subscription authz; validators honor Domain id format; canonical single bounds; OUT-schema for emitted doc):
 
 - HTTP elements ×9: concrete projections (`[{id,name,created_at,last_active,connected}]`, full store, partial `{recentlyUsed}`), optionality/empty-value semantics incl. the whitespace-trim decision (**landed**), side-effects/idempotency, owner+CAP ✓.
-- Error catalog `ERR-###` ×10 — total (app + framework rows, no leak path), each with Forced-by(tier); eight rows in place ✓ incl. the fault-injected 500-paths + 405 (`errors_test.go`); `ERR-KILL-FAILED`/`ERR-MARK-USED-FAILED` carry explicit **accept** dispositions (proven sibling write path; pattern-uniform) — open obligations: the rename-path proofs marked owed in the catalog; client-half total rule fixed once in `PATTERN-ERROR`.
+- Error catalog `ERR-###` ×10 — total (app + framework rows, no leak path), each with Forced-by(tier); eight rows in place ✓ incl. the fault-injected 500-paths + 405 (`errors_test.go`); `ERR-KILL-FAILED`/`ERR-MARK-USED-FAILED` carry explicit **accept** dispositions (proven sibling write path; pattern-uniform) — no open obligations; client-half total rule fixed once in `PATTERN-ERROR`.
 - Event surface ×6: projections + failure behavior + explicit authz assertion ("none — trusted network") ✓; ping/pong demoted to implementation note ✓.
 - Id-format: UUIDv4 (Domain-owned) with lookup-based validator rationale ✓. Bounds stated once each (`INV-SESSION-NAME-MAXLEN`, `INV-MRU-CAP` — the latter with its PUT-bypass honestly scoped ⚠ advisory).
 - `OUT-NOTES-EXPORT`: field/section/order/separator contract complete; assertion **landed** (unit + e2e).
 - Versioning: absent-scope (co-deployed client) — Non-goals, partition complete.
-- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta (`API-RENAME-SESSION`, `EVT-WS-RENAMED`) is specified and not yet built.
+- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta is built for `API-RENAME-SESSION`; `EVT-WS-RENAMED` is specified and not yet built.
