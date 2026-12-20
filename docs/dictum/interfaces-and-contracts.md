@@ -149,4 +149,4 @@ Emitted document:
 - Id-format: UUIDv4 (Domain-owned) with lookup-based validator rationale ✓. Bounds stated once each (`INV-SESSION-NAME-MAXLEN`, `INV-MRU-CAP` — the latter with its PUT-bypass honestly scoped ⚠ advisory).
 - `OUT-NOTES-EXPORT`: field/section/order/separator contract complete; assertion **landed** (unit + e2e).
 - Versioning: absent-scope (co-deployed client) — Non-goals, partition complete.
-- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta is built for `API-RENAME-SESSION`; `EVT-WS-RENAMED` is specified and not yet built.
+- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta is built server-side (`API-RENAME-SESSION`, `EVT-WS-RENAMED`); the browser client's handling of `renamed` is owed.
