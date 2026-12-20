@@ -2,9 +2,9 @@ name: CodeQL
 
 on:
   push:
-    branches: [main]
+    branches: [main, "release/*", "maintenance/*"]
   pull_request:
-    branches: [main]
+    branches: [main, "release/*", "maintenance/*"]
   workflow_call:
   schedule:
     - cron: '0 9 * * 1'  # Weekly on Monday at 09:00 UTC
