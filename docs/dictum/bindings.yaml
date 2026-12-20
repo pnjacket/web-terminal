@@ -108,7 +108,17 @@ bindings:
       - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(output)
 
   EVT-WS-RENAMED:
-    locators: []
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS } # writer goroutine: renamed frame from the control queue
+      - { path: backend/session/model.go, symbol: Session.postRenamed }
+    asserted_by:
+      - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedFrame, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedFrame$'" }
+      - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedNotSentForSameName, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedNotSentForSameName$'" }
+      - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedOnlyToCurrentClient, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedOnlyToCurrentClient$'" }
+      - { path: backend/session/control_test.go, symbol: TestPostRenamedNewestWins, run: "go -C backend test ./session -run '^TestPostRenamedNewestWins$'" }
+      - { path: backend/session/control_test.go, symbol: TestPostRenamedDiscardedOnDisplacement, run: "go -C backend test ./session -run '^TestPostRenamedDiscardedOnDisplacement$'" }
+      - { path: backend/session/control_test.go, symbol: TestPostRenamedUnaffectedByFullOutput, run: "go -C backend test ./session -run '^TestPostRenamedUnaffectedByFullOutput$'" }
+      - { path: backend/session/control_test.go, symbol: TestRenamePostsOnlyWhenChanged, run: "go -C backend test ./session -run '^TestRenamePostsOnlyWhenChanged$'" }
 
   EVT-WS-RESIZE:
     locators:
@@ -272,6 +282,7 @@ bindings:
       - { path: backend/session/manager.go, symbol: Manager.Rename }
     asserted_by:
       - { path: backend/session/rename_test.go, symbol: TestRenamePreservesSession, run: "go -C backend test ./session -run '^TestRenamePreservesSession$'" }
+      - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedFrame, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedFrame$'" }
 
   INV-SPLIT-CLAMP:
     locators:

@@ -167,6 +167,7 @@ func (m *Manager) Rename(id, name string) (view SessionView, changed bool, err e
 		}
 	}
 	s.Name = name
+	s.postRenamed(name) // lock order: m.mu, then s.outMu
 	return s.view(), true, nil
 }
 

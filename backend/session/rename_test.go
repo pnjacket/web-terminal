@@ -87,7 +87,7 @@ func TestRenamePreservesSession(t *testing.T) {
 	time.Sleep(50 * time.Millisecond) // the mock stamps LastActive just after the scrollback write
 
 	out := make(chan []byte, 4)
-	s.SetClient(out)
+	_, _ = s.SetClient(out)
 	before := m.ViewOf(s)
 
 	if _, _, err := m.Rename(s.ID, "kept"); err != nil {
