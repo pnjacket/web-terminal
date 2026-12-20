@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [domain-entities-relationships, identifiers, business-invariants-rules, lifecycle-states, persistence-storage-schema, consistency-transactions, reference-seed-data]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Domain & Data — web-terminal
@@ -61,9 +61,9 @@ Covers the four domain entities (server-side Session, Preset, the persisted Pres
 ## Contracts
 
 Entities (field detail as-built; all server-JSON is snake_case, localStorage camelCase):
-- `ENTITY-SESSION` — `backend/session/model.go:Session`. Fields: `id` (string, UUIDv4, server), `name` (string, unique among active — `INV-SESSION-NAME-UNIQUE`, ≤64 chars — `INV-SESSION-NAME-MAXLEN-64`), `created_at` (RFC3339), `last_active` (RFC3339; stamped on every PTY output read), `connected` (bool — live WS client attached). Unexported PTY/scrollback/channel machinery is not part of the contract. Volatile: never persisted. The `pid` field claimed by SPEC.md **does not exist** (doc superseded; `[REVISIT]` closed by supersession).
+- `ENTITY-SESSION` — `backend/session/model.go:Session`. Fields: `id` (string, UUIDv4, server), `name` (string, unique among active — `INV-SESSION-NAME-UNIQUE`, ≤64 chars — `INV-SESSION-NAME-MAXLEN`), `created_at` (RFC3339), `last_active` (RFC3339; stamped on every PTY output read), `connected` (bool — live WS client attached). Unexported PTY/scrollback/channel machinery is not part of the contract. Volatile: never persisted. The `pid` field claimed by SPEC.md **does not exist** (doc superseded; `[REVISIT]` closed by supersession).
 - `ENTITY-PRESET` — `backend/preset/model.go:Preset`. Fields: `id` (string, **UUIDv4**, client-generated), `title` (string), `content` (string, command text/snippet; no shell-dialect constraint).
-- `ENTITY-PRESET-STORE` — `backend/preset/model.go:PresetStore`; the persisted document shape of `PRESET_FILE` (MarshalIndent 2): `presets` ([]Preset, nil-normalized to `[]`), `recentlyUsed` ([]string, MRU — governed by `INV-MRU-CAP-10`, `INV-MRU-DEDUP`, `INV-MRU-FILTER-EXISTING`, `INV-MRU-SILENT-NONEXISTENT`). Written atomically at 0600.
+- `ENTITY-PRESET-STORE` — `backend/preset/model.go:PresetStore`; the persisted document shape of `PRESET_FILE` (MarshalIndent 2): `presets` ([]Preset, nil-normalized to `[]`), `recentlyUsed` ([]string, MRU — governed by `INV-MRU-CAP`, `INV-MRU-DEDUP`, `INV-MRU-FILTER-EXISTING`, `INV-MRU-SILENT-NONEXISTENT`). Written atomically at 0600.
 - `ENTITY-NOTE-TAB` — client document in localStorage at `wt:notes:${sessionId}`: `{tabs: [Tab], activeTabId}`, Tab = `{id (UUIDv4), name (derived display string — see Requirements), content (markdown), readonly (bool), createdAt (epoch ms)}`. Realized only in `LIB-NOTE-EDITOR`; no server counterpart by policy.
 
 **Relationships (explicit):**
@@ -90,14 +90,14 @@ Invariants (rule · enforcement · observed by — tests are candidate Verified 
 | `INV-SESSION-NAME-UNIQUE` | No two active sessions share a name | `session.Manager.Create` → 409 | `TestCreateNameUniqueness`, `TestCreateSessionConflict` |
 | `INV-SESSION-NAME-REQUIRED` | Session name is non-empty | `createSession` handler → 400 | `TestCreateSessionEmptyName` |
 | `INV-SESSION-NAME-TRIM` | Name is trimmed server-side; **empty-after-trim → 400** (whitespace-only names rejected — owner-decided, closed the as-built `== ""` quirk) | enforced (`strings.TrimSpace` + reject, `backend/api/sessions.go`) | `TestCreateSessionWhitespaceName` + `TestCreateSessionNameTrimmed` ✓ |
-| `INV-SESSION-NAME-MAXLEN-64` | Session name ≤ 64 characters, enforced **server-side** | enforced (`maxSessionNameLen = 64` guard in create handler) | `TestCreateSessionNameMaxLen` ✓ |
+| `INV-SESSION-NAME-MAXLEN` | Session name ≤ 64 characters, enforced **server-side** | enforced (`maxSessionNameLen = 64` guard in create handler) | `TestCreateSessionNameMaxLen` ✓ |
 | `INV-SESSION-AUTOCLEAN-ON-EXIT` | Bash exit (PTY EOF) removes the session from the registry | `pty.go readLoop` → `Manager.remove` | `TestAutoRemoveOnPipeClose` |
 | `INV-SCROLLBACK-CAP-1MB` | Per-session scrollback capped at 1 MiB (`1<<20`), oldest bytes truncated | `scrollbackBuf.Write` | `TestScrollbackTruncation` |
 | `INV-CLIENT-SINGLETON-KICK` | At most one WS client per session; a new attach displaces the previous one | `Session.SetClient` | `TestSetClientKicksPrior`, `TestWSClientDisplacement` |
 | `INV-CLEARCLIENT-OWNERSHIP` | A detaching client clears session state only if it is still the current owner | `Session.ClearClient` | `TestClearClientOwnershipGuard` |
 | `INV-WS-SESSION-MUST-EXIST` | WS handshake to an unknown session fails 404 without upgrading | `handleWS` | `TestWSNotFound` |
 | `INV-RESIZE-POSITIVE-DIMS` | Resize applied only when `cols>0 && rows>0` | `ws.go resizeDimsValid` | `TestResizeDimsValidGuard` ✓ |
-| `INV-MRU-CAP-10` | `recentlyUsed` holds ≤ 10 IDs, newest first | `Manager.MarkUsed` | `TestMarkUsedCap10` |
+| `INV-MRU-CAP` | `recentlyUsed` holds ≤ 10 IDs, newest first | `Manager.MarkUsed` | `TestMarkUsedCap10` |
 | `INV-MRU-DEDUP` | A used ID is prepended once; duplicates dropped | `Manager.MarkUsed` | `TestMarkUsedDeduplication` |
 | `INV-MRU-FILTER-EXISTING` | `recentlyUsed` never contains IDs absent from `presets` (on MarkUsed and on PUT) | `Manager.MarkUsed`, `putPresets` | `TestMarkUsedFiltersRemovedIDs`, `TestPutPresetsFiltersRecentlyUsed` |
 | `INV-MRU-SILENT-NONEXISTENT` | Marking an unknown preset used is a silent no-op (200) | `Manager.MarkUsed`, `usePreset` | `TestMarkUsedNonExistentID`, `TestUsePresetNonExistent` |
@@ -109,7 +109,7 @@ Invariants (rule · enforcement · observed by — tests are candidate Verified 
 | `INV-NOTE-DELETE-READONLY-ONLY` | Delete / Delete-All act only on readonly tabs | `deleteCurrent`, `_doDeleteReadonly` | notes.test.js › readonly-guard cases |
 | `INV-NOTE-ALWAYS-ONE-TAB` | The tab list is never left empty; deletion recreates a default tab | delete paths + `_load` | notes.test.js › "creates a new tab…" (both arms) |
 | `INV-NOTE-STATE-RECOVERY` | Corrupt/mismatched localStorage → fresh default tab / reset `activeTabId` | `NoteEditor._load` | notes.test.js › `_load` recovery cases |
-| `INV-SPLIT-CLAMP-15-85` | Terminal/editor split clamped to 15–85% of the layout | `policy.js clampSplitPct` (+ `session.js startResize`) | `policy.test.js` ✓ + e2e clamp spec |
+| `INV-SPLIT-CLAMP` | Terminal/editor split clamped to 15–85% of the layout | `policy.js clampSplitPct` (+ `session.js startResize`) | `policy.test.js` ✓ + e2e clamp spec |
 | `INV-WS-RECONNECT-POLICY` | Reconnect ≤ 10 attempts, exponential backoff capped 10s; suppressed on ended/displaced/unloading | `policy.js reconnectDelayMs` (+ `session.js scheduleReconnect`) | `policy.test.js` ✓ + e2e reconnect spec |
 
 ## Acceptance criteria
@@ -121,4 +121,4 @@ Invariants (rule · enforcement · observed by — tests are candidate Verified 
 - Invariants: 24 × `INV-###`, each a checkable condition with named enforcement mechanism (incl. the uniqueness by-construction note) ✓; uniqueness/derived-key bars met (single-tab posture removes any concurrency advisory; tab-name derivation specified).
 - Classification tags: **absent-scope** (no sensitive fields — Non-goals) — nothing to tag.
 - Storage schema (in-scope `persistence-storage-schema`): presets JSON keys/mode/atomicity + localStorage key+shape ✓; no `migrations-versioning` (absent-scope).
-- **Residuals:** **none** — the former `INV-SESSION-NAME-MAXLEN-64` defect (backend guard) and the assertion-debt rows (`INV-RESIZE-POSITIVE-DIMS`, `INV-WS-RECONNECT-POLICY`, crash-atomicity proof for `INV-PRESETS-ATOMIC-WRITE`) all landed this pass with tests bound (`backend/api/guard_internal_test.go`, `frontend/js/test/policy.test.js`, `backend/preset/atomic_internal_test.go`); `Verified` remains a Delivery call.
+- **Residuals:** **none** — the former `INV-SESSION-NAME-MAXLEN` defect (backend guard) and the assertion-debt rows (`INV-RESIZE-POSITIVE-DIMS`, `INV-WS-RECONNECT-POLICY`, crash-atomicity proof for `INV-PRESETS-ATOMIC-WRITE`) all landed this pass with tests bound (`backend/api/guard_internal_test.go`, `frontend/js/test/policy.test.js`, `backend/preset/atomic_internal_test.go`); `Verified` remains a Delivery call.

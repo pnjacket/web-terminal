@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [component-decomposition-responsibilities, component-interactions-data-flow, boundaries-isolation-model, logical-deployment-topology, technology-choices, cross-cutting-patterns, adr-register]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Architecture — web-terminal
@@ -69,7 +69,7 @@ Components (each: responsibility · owned interfaces · dependencies):
 - `COMPONENT-PRESET-MGR` — preset store load/save/MRU + atomic persistence (`backend/preset/manager.go`, `LIB-PRESET-MANAGER`). **Owns:** `ENTITY-PRESET-STORE`, `INV-MRU-*`, `INV-PRESETS-ATOMIC-WRITE`. **Deps →** filesystem at `CONFIG-PRESET-FILE`.
 - `COMPONENT-STATIC-HOST` — static/page serving from the binary (`static_dev.go`/`static_prod.go`, wired in `routes.go`). **Owns:** `CAP-APP-HOSTING` realization, `ROUTE-*`. **Deps →** build tag (`dev`→`os.DirFS`, prod→`//go:embed static`).
 - `COMPONENT-FRONTEND-TERMINAL` — terminal UI (`frontend/js/terminal.js`, `LIB-TERMINAL-ADAPTER`) over xterm. **Owns:** viewport/scroll-lock. **Deps →** `DEP-XTERM`(+fit/web-links), `PATTERN-FACADE-GLOBALS` (publishes `pasteToTerminal`/`focusTerminal`).
-- `COMPONENT-FRONTEND-APP` — page/bootstrap (`index.html`/`landing.js`, `session.html`/`session.js`). **Owns:** WS reconnect policy (`INV-WS-RECONNECT-POLICY`), split clamp (`INV-SPLIT-CLAMP-15-85`), and the facade publish point. **Deps →** `COMPONENT-FRONTEND-TERMINAL`, `COMPONENT-FRONTEND-PRESETS`, `COMPONENT-FRONTEND-NOTES` (wires all three); `API-*`.
+- `COMPONENT-FRONTEND-APP` — page/bootstrap (`index.html`/`landing.js`, `session.html`/`session.js`). **Owns:** WS reconnect policy (`INV-WS-RECONNECT-POLICY`), split clamp (`INV-SPLIT-CLAMP`), and the facade publish point. **Deps →** `COMPONENT-FRONTEND-TERMINAL`, `COMPONENT-FRONTEND-PRESETS`, `COMPONENT-FRONTEND-NOTES` (wires all three); `API-*`.
 - `COMPONENT-FRONTEND-NOTES` — notes editor (`frontend/js/notes.js`, `LIB-NOTE-EDITOR`) over CodeMirror. **Owns:** localStorage note model, `INV-NOTE-*`. **Deps →** `DEP-CODEMIRROR`, `PATTERN-FACADE-GLOBALS` (**consumes** the terminal facade by name).
 - `COMPONENT-FRONTEND-PRESETS` — preset popup/editor (`frontend/js/presets.js`, `LIB-PRESET-UI`). **Owns:** preset CRUD flows, `INV-XSS-ESCAPE-HTML` (via `utils.js`). **Deps →** `API-GET-PRESETS`/`PUT`/`USE`, `PATTERN-FACADE-GLOBALS` (`getSessionName`).
 

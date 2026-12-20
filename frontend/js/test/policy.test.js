@@ -9,7 +9,7 @@ import {
   reconnectDelayMs,
 } from '../policy.js';
 
-describe('INV-SPLIT-CLAMP-15-85', () => {
+describe('INV-SPLIT-CLAMP', () => {
   it('clamps below 15 to 15', () => {
     expect(clampSplitPct(-10)).toBe(15);
     expect(clampSplitPct(0)).toBe(15);

@@ -139,5 +139,8 @@ concerns:
   # business-and-legal: in_scope false — commercial=false, interview-confirmed
 
 reference_granularity: entity
-tombstones: {}
+tombstones:
+  INV-MRU-CAP-10: { retired_in: b798f51, superseded_by: [INV-MRU-CAP] }
+  INV-SPLIT-CLAMP-15-85: { retired_in: b798f51, superseded_by: [INV-SPLIT-CLAMP] }
+  INV-SESSION-NAME-MAXLEN-64: { retired_in: b798f51, superseded_by: [INV-SESSION-NAME-MAXLEN] }
 staleness: {}

@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [test-pyramid-test-types, coverage-map, quality-bars-gates, real-flow-e2e-standard, test-stage-fidelity-mapping, test-data-strategy]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Quality & Testing — web-terminal
@@ -32,7 +32,7 @@ Two automated suites — Go (unit + in-process HTTP/WS handler tests over a mock
 - **REQ-FIDELITY** — merge-gate fidelity map: own code always real (`chi` routes, session/preset managers, WS handler are the real units); **substituted externals**: the PTY (host dependency) via `MockSpawnFn`; filesystem via `fstest.MapFS`/temp dirs for unit tests (API tests use real temp files for presets). Browser DOM substituted by jsdom. Platform host: linux CI runners. E2E tier: nothing substituted at all.
 - **REQ-TEST-DATA** — presets: temp files per test; sessions: mock-spawned `cat`-style processes; notes: in-memory localStorage shim. No committed fixtures used as live state — dev seed-file smell tracked as `[REVISIT]` S-17 in Domain & Data.
 - **REQ-FLAKE** — flake/re-run policy (owner-confirmed): **zero automatic retries, no quarantine list**. Red ⇒ investigate; a confirmed genuine transient ⇒ **record the incident + both run log lines** and proceed re-run-green; functional tiers only (measurement tier: `n/a` — no perf targets in scope).
-- **REQ-OVED-ORDER** — owner-ordered fill sequence for owed rows (this pass): **(1)** cheap guards: `INV-RESIZE-POSITIVE-DIMS`, `INV-SPLIT-CLAMP-15-85`, `INV-WS-RECONNECT-POLICY`, plus the `INV-SESSION-NAME-MAXLEN-64` backend guard + regression (defect fix), `INV-SESSION-NAME-TRIM` (whitespace-only rejected — decided, was an untested edge), and the Performance budget-constant guards (`maxScrollback`/`outChan`/reconnect bounds); **(2)** `presets.js`/`session.js` unit coverage (none today) + `OUT-NOTES-EXPORT` shape assertion + 405/error-row integrations + **modal keyboard-inertness fix slice** (UX `REQ-MODAL-CONTRACT` defect) + visible landing fetch-error (with `PATTERN-ERROR` read-failure fix) + `SEC-STORE-PERM` 0600 mode-bit unit assertion (Security); **(3)** `E2E-STANDARD` Playwright battery **last** (incl. mobile-viewport row). Build-hygiene slices independent of tests may interleave anywhere: vendor checksums + CM version pinning (Integrations `REQ-VENDOR-INTEGRITY`), Makefile `-tags dev` mirror (`REQ-LOCAL-GATE`). (Sequenced concretely into the dependency-ordered backlog by Delivery `REQ-SLICE-PLAN` rows 1–7; no CAP may claim Verified before its E2E row is green. **Status: rows 1–7 all landed this pass — steps (1), (2), (3) complete.**)
+- **REQ-OVED-ORDER** — owner-ordered fill sequence for owed rows (this pass): **(1)** cheap guards: `INV-RESIZE-POSITIVE-DIMS`, `INV-SPLIT-CLAMP`, `INV-WS-RECONNECT-POLICY`, plus the `INV-SESSION-NAME-MAXLEN` backend guard + regression (defect fix), `INV-SESSION-NAME-TRIM` (whitespace-only rejected — decided, was an untested edge), and the Performance budget-constant guards (`maxScrollback`/`outChan`/reconnect bounds); **(2)** `presets.js`/`session.js` unit coverage (none today) + `OUT-NOTES-EXPORT` shape assertion + 405/error-row integrations + **modal keyboard-inertness fix slice** (UX `REQ-MODAL-CONTRACT` defect) + visible landing fetch-error (with `PATTERN-ERROR` read-failure fix) + `SEC-STORE-PERM` 0600 mode-bit unit assertion (Security); **(3)** `E2E-STANDARD` Playwright battery **last** (incl. mobile-viewport row). Build-hygiene slices independent of tests may interleave anywhere: vendor checksums + CM version pinning (Integrations `REQ-VENDOR-INTEGRITY`), Makefile `-tags dev` mirror (`REQ-LOCAL-GATE`). (Sequenced concretely into the dependency-ordered backlog by Delivery `REQ-SLICE-PLAN` rows 1–7; no CAP may claim Verified before its E2E row is green. **Status: rows 1–7 all landed this pass — steps (1), (2), (3) complete.**)
 - **REQ-LOCAL-GATE** — S-12 adjudicated: **`make test` must mirror CI exactly — add `-tags dev`** (one-line fix; local default gate = CI gate; green from clean clone). **Landed** (`Makefile: test-backend` runs `go -C backend test -tags dev ./...`); closes the long-standing `[REVISIT]` as a decision.
 
 ## Open Questions
@@ -69,8 +69,8 @@ Coverage map (contract → checking suite; `✓` = asserted today, `—` = owed;
 | terminal adapter behavior | `frontend/js/test/terminal.test.js` (7) ✓ |
 | `INV-NOTE-*` | `frontend/js/test/notes.test.js` (20) ✓ |
 | `INV-RESIZE-POSITIVE-DIMS` | `backend/api/guard_internal_test.go` + `TestResize*` ✓ |
-| `INV-SPLIT-CLAMP-15-85`, `INV-WS-RECONNECT-POLICY` | `frontend/js/policy.js` single-source constants asserted by `frontend/js/test/policy.test.js`; behavior proven in `frontend/e2e/desktop/session.spec.js` (drag-past-edge clamp; socket-drop → reconnect) ✓ |
-| `INV-SESSION-NAME-MAXLEN-64` | backend guard `maxSessionNameLen` (`backend/api/sessions.go`) + `TestCreateSessionNameMaxLen` ✓ |
+| `INV-SPLIT-CLAMP`, `INV-WS-RECONNECT-POLICY` | `frontend/js/policy.js` single-source constants asserted by `frontend/js/test/policy.test.js`; behavior proven in `frontend/e2e/desktop/session.spec.js` (drag-past-edge clamp; socket-drop → reconnect) ✓ |
+| `INV-SESSION-NAME-MAXLEN` | backend guard `maxSessionNameLen` (`backend/api/sessions.go`) + `TestCreateSessionNameMaxLen` ✓ |
 | `INV-SESSION-NAME-TRIM` | trim+reject in handler + `TestCreateSessionWhitespaceName`/`TestCreateSessionNameTrimmed` ✓ |
 | `INV-PRESETS-ATOMIC-WRITE` (crash) | `backend/preset/atomic_internal_test.go` (failed save preserves original; no temp residue) ✓ |
 | `SEC-STORE-PERM` (0600) | `backend/preset/perm_test.go` ✓ |

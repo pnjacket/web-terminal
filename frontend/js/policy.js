@@ -1,5 +1,5 @@
 // Pure policy constants + functions for session behavior — extracted so the
-// invariant guards (INV-SPLIT-CLAMP-15-85, INV-WS-RECONNECT-POLICY) and the
+// invariant guards (INV-SPLIT-CLAMP, INV-WS-RECONNECT-POLICY) and the
 // reconnect budget constants are unit-testable without the DOM.
 
 export const SPLIT_MIN_PCT = 15;

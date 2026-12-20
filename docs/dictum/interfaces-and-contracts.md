@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [http-rpc-api-surface, event-surface, library-sdk-surface, ui-entrypoints, error-model-catalog]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # Interfaces & Contracts — web-terminal
@@ -74,11 +74,11 @@ HTTP API surface:
 Contract-grade detail per element (projection = exact wire fields/names; ownership = `COMPONENT` · served `CAP`):
 
 - `API-LIST-SESSIONS` — req: none. 200 projects **`[{id, name, created_at, last_active, connected}]`** (all five `ENTITY-SESSION` fields, snake_case, no withholding); empty store = `[]` (never null). No side-effects; idempotent. Owner: `COMPONENT-API-SERVER` · `CAP-SESSION-MGMT`.
-- `API-CREATE-SESSION` — req `{name}` **required; empty-value semantics: trim, then `""` → 400; >64 chars → 400** — as-built (handler trims with `strings.TrimSpace` and rejects empty-after-trim, closing the old `== ""` quirk): guards + regressions **landed** (`backend/api/sessions.go`, `TestCreateSessionWhitespaceName`/`NameTrimmed`/`NameMaxLen`; Domain `INV-SESSION-NAME-TRIM`, `INV-SESSION-NAME-MAXLEN-64`). Bound: ≤64 chars canonical at `INV-SESSION-NAME-MAXLEN-64` (Domain; server guard **in place** — 400-path now proves the bound). Pre: name ∉ active set; post: session running, persisted-in-registry, child PTY spawned. 201 projects the 5-field Session. Side-effect: process spawn. Idempotent: no (409 rerun). Owner: `COMPONENT-API-SERVER`→`COMPONENT-SESSION-MGR` · `CAP-SESSION-MGMT`.
+- `API-CREATE-SESSION` — req `{name}` **required; empty-value semantics: trim, then `""` → 400; >64 chars → 400** — as-built (handler trims with `strings.TrimSpace` and rejects empty-after-trim, closing the old `== ""` quirk): guards + regressions **landed** (`backend/api/sessions.go`, `TestCreateSessionWhitespaceName`/`NameTrimmed`/`NameMaxLen`; Domain `INV-SESSION-NAME-TRIM`, `INV-SESSION-NAME-MAXLEN`). Bound: ≤64 chars canonical at `INV-SESSION-NAME-MAXLEN` (Domain; server guard **in place** — 400-path now proves the bound). Pre: name ∉ active set; post: session running, persisted-in-registry, child PTY spawned. 201 projects the 5-field Session. Side-effect: process spawn. Idempotent: no (409 rerun). Owner: `COMPONENT-API-SERVER`→`COMPONENT-SESSION-MGR` · `CAP-SESSION-MGMT`.
 - `API-KILL-SESSION` — path `{id}`; pre: exists. Side-effects: PTY killed, WS client gets `closed`. Idempotent: no (2nd → 404). Post: absent from registry. Owner: as above · `CAP-SESSION-MGMT`.
 - `API-WS-SESSION` — upgrade gate only (envelope below). 404 pre-upgrade for unknown id (no handshake for ghosts). Side-effect: prior client displaced. Owner: `COMPONENT-API-SERVER` · `CAP-SESSION-MGMT`.
 - `API-GET-PRESETS` — req: none. 200 projects **`{presets:[{id,title,content}], recentlyUsed:[id…]}`** (all fields of `ENTITY-PRESET-STORE`; nil-normalized to `[]`). Owner: `COMPONENT-API-SERVER`→`COMPONENT-PRESET-MGR` · `CAP-PRESET-MGMT`.
-- `API-PUT-PRESETS` — req = full store (same wire shape as GET). Optionality: **omitted/`null` arrays normalize to `[]`** (Save nil-guard); unknown/recentlyUsed-IDs-dropped-by-filter is **empty-value = "clear these references"**, not an error. Bounds: `presets` — no count/content limit (trusted single operator); `recentlyUsed` ≤10 canonical `INV-MRU-CAP-10` — **ratified semantics: `PUT` is full-store replace** (owner decision — PUT path enforces filter-EXISTING but deliberately not CAP; a client may write the MRU list directly, trusted single-operator tool; not a defect, no hardening owed) — see Domain invariant. Postconditions: file == body (filtered); returns 200 **updated full store** (server-normalized — may differ from body via filter/nil-norm). Idempotent: yes. Owner: `COMPONENT-API-SERVER`→`COMPONENT-PRESET-MGR` · `CAP-PRESET-MGMT`.
+- `API-PUT-PRESETS` — req = full store (same wire shape as GET). Optionality: **omitted/`null` arrays normalize to `[]`** (Save nil-guard); unknown/recentlyUsed-IDs-dropped-by-filter is **empty-value = "clear these references"**, not an error. Bounds: `presets` — no count/content limit (trusted single operator); `recentlyUsed` ≤10 canonical `INV-MRU-CAP` — **ratified semantics: `PUT` is full-store replace** (owner decision — PUT path enforces filter-EXISTING but deliberately not CAP; a client may write the MRU list directly, trusted single-operator tool; not a defect, no hardening owed) — see Domain invariant. Postconditions: file == body (filtered); returns 200 **updated full store** (server-normalized — may differ from body via filter/nil-norm). Idempotent: yes. Owner: `COMPONENT-API-SERVER`→`COMPONENT-PRESET-MGR` · `CAP-PRESET-MGMT`.
 - `API-USE-PRESET` — path `{id}`; **unknown id → silent 200** (`INV-MRU-SILENT-NONEXISTENT` as-is). 200 projects **`{recentlyUsed:[id…]}`** — *partial by design* (Smell S-5 recorded; contract-confirmed). Side-effect: store write. Owner: as above · `CAP-PRESET-MGMT`.
 
 **Identifier-format (validator bar, from Domain):** all `{id}` params are **UUIDv4 canonical lowercase**. Server validation is **registry/store lookup**, format-agnostic — never rejects a well-formed v4 (matches or 404s), cannot false-accept (§ single-tab local trust); no regex validator exists or is required. Client mints per Domain §identity.
@@ -88,7 +88,7 @@ Error catalog (`ERR-###`, server-side half of `PATTERN-ERROR`; plain-text body =
 | ID | Status · message (exact bytes) | Raised by | Forced-by (tier) |
 |---|---|---|---|
 | `ERR-BODY-INVALID` | 400 `invalid request body` | create-session decode; presets PUT decode | HTTP integration: POST/PUT malformed body (`sessions_test.go`, `presets_test.go`) — **in place** ✓ |
-| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session trim/reject + MAXLEN-64 guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` ✓ |
+| `ERR-NAME-INVALID` | 400 `invalid session name` | create-session trim/reject + `INV-SESSION-NAME-MAXLEN` guard | integration: `TestCreateSessionEmptyName` / `WhitespaceName` / `NameMaxLen` ✓ |
 | `ERR-NAME-CONFLICT` | 409 `session name already in use` | create-session | integration: create ×2 same name (`TestCreateSessionConflict`) ✓ |
 | `ERR-SESSION-NOT-FOUND` | 404 `session not found` | kill; WS handshake | integration: DELETE/GET unknown uuid ✓ (`TestWSNotFound`) |
 | `ERR-CREATE-FAILED` | 500 `failed to create session` | create-session (PTY/spawn failure) | **in place** — fault-injected failing spawn fn (`errors_test.go TestErrorCreateSession500`) ✓ |
@@ -140,7 +140,7 @@ Emitted document:
 - HTTP elements ×7: concrete projections (`[{id,name,created_at,last_active,connected}]`, full store, partial `{recentlyUsed}`), optionality/empty-value semantics incl. the whitespace-trim decision (**landed**), side-effects/idempotency, owner+CAP ✓.
 - Error catalog `ERR-###` ×10 — total (app + framework rows, no leak path), each with Forced-by(tier); eight rows in place ✓ incl. the fault-injected 500-paths + 405 (`errors_test.go`); `ERR-KILL-FAILED`/`ERR-MARK-USED-FAILED` carry explicit **accept** dispositions (proven sibling write path; pattern-uniform) — no open obligations; client-half total rule fixed once in `PATTERN-ERROR`.
 - Event surface ×5: projections + failure behavior + explicit authz assertion ("none — trusted network") ✓; ping/pong demoted to implementation note ✓.
-- Id-format: UUIDv4 (Domain-owned) with lookup-based validator rationale ✓. Bounds stated once each (`INV-SESSION-NAME-MAXLEN-64`, `INV-MRU-CAP-10` — the latter with its PUT-bypass honestly scoped ⚠ advisory).
+- Id-format: UUIDv4 (Domain-owned) with lookup-based validator rationale ✓. Bounds stated once each (`INV-SESSION-NAME-MAXLEN`, `INV-MRU-CAP` — the latter with its PUT-bypass honestly scoped ⚠ advisory).
 - `OUT-NOTES-EXPORT`: field/section/order/separator contract complete; assertion **landed** (unit + e2e).
 - Versioning: absent-scope (co-deployed client) — Non-goals, partition complete.
 - **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405).

@@ -7,7 +7,7 @@ trigger: interactive_ui
 in-scope-subaspects: [navigation-ia-contract, screen-specifications, states, user-journeys, responsive-layout]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.2.1
 ---
 
 # User Experience — web-terminal
@@ -35,7 +35,7 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 
 - **REQ-NAV — `NAV-IA`.** Flat two-screen IA: `/` (list) → Connect → `/session/{id}` (terminal); Kill returns/stays on list; no auth/guards (Security `SEC-TRUST-BOUNDARY`), no breadcrumbs beyond "back to list" (browser back / logo).
 - **REQ-LANDING — `SCREEN-LANDING` realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`.** Session table (name, status dot connected/idle, created_at desc, Connect/Kill per row); empty-state ("No active sessions"); new-session modal (text input `maxlength=64`, Create/Cancel, Enter/Esc); Presets button opens full-screen `LIB-PRESET-UI` editor; 5s auto-refresh. See `INV-SESSION-NAME-*`.
-- **REQ-SESSION — `SCREEN-SESSION` realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`, `CAP-NOTES`.** Split of terminal (`LIB-TERMINAL-ADAPTER`) | editor (`LIB-NOTE-EDITOR`); drag resizer (`INV-SPLIT-CLAMP-15-85`, mouse+touch); editor collapse toggle; status bar (name/created/last-active/state + Reconnect button); WS auto-reconnect (`INV-WS-RECONNECT-POLICY`); scroll-lock floating button; PresetPopup (recent presets → insert).
+- **REQ-SESSION — `SCREEN-SESSION` realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`, `CAP-NOTES`.** Split of terminal (`LIB-TERMINAL-ADAPTER`) | editor (`LIB-NOTE-EDITOR`); drag resizer (`INV-SPLIT-CLAMP`, mouse+touch); editor collapse toggle; status bar (name/created/last-active/state + Reconnect button); WS auto-reconnect (`INV-WS-RECONNECT-POLICY`); scroll-lock floating button; PresetPopup (recent presets → insert).
 - **REQ-STATES — see state registers.** Landing: loading / empty / populated / error. Session ambient/display states: connecting / connected / **reconnecting** (backoff) / **displaced** / **session-ended (overlay)** / disconnected. Notes: editable / readonly-after-send (`INV-NOTE-SEND-MARKS-READONLY`).
 - **REQ-RESPONSIVE — `RESPONSIVE-LAYOUT`.** `matchMedia('(max-width:768px)')`: terminal/editor split flips vertical; touch handlers mirrored from mouse.
 - **REQ-JOURNEY — see journey register.** Journeys are the real-flow-E2E traversal spec (input to Quality `E2E-STANDARD`); deeper *why/emotional* narration: `absent` (personal tool — trait fact). **Owner-asserted**: narration stays out of scope by design.
@@ -48,7 +48,7 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 
 - Calls `API-*`, subscribes `EVT-WS-*` (Interfaces). Realizes `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`, `CAP-NOTES` (Product).
 - Components: `LIB-TERMINAL-ADAPTER`, `LIB-NOTE-EDITOR`, `LIB-PRESET-UI`, `LIB-UTILS` (Interfaces); Architecture `COMPONENT-FRONTEND-*`.
-- States map to `INV-*` (`INV-WS-RECONNECT-POLICY`, `INV-SPLIT-CLAMP-15-85`, `INV-NOTE-*`) and `EVT-WS-DISPLACED`/`EVT-WS-CLOSED`.
+- States map to `INV-*` (`INV-WS-RECONNECT-POLICY`, `INV-SPLIT-CLAMP`, `INV-NOTE-*`) and `EVT-WS-DISPLACED`/`EVT-WS-CLOSED`.
 
 ## Examples / Worked scenarios
 
@@ -69,13 +69,13 @@ Two server-routed HTML screens — `SCREEN-LANDING` (session list) and `SCREEN-S
 Screens:
 
 - `SCREEN-LANDING` — route `/` (`ROUTE-LANDING-PAGE`); guard: none (enabling condition: always; `SEC-TRUST-BOUNDARY` network perimeter). Realizes `CAP-SESSION-MGMT` (calls `API-LIST-SESSIONS`/`API-CREATE-SESSION`/`API-KILL-SESSION`) + `CAP-PRESET-MGMT` (`API-*-PRESETS` via `LIB-PRESET-UI`). Required states: `STATE-LANDING`. **Interactive controls (default/empty-input states):** name input (default empty; **empty submit → inline "required" error, modal stays open**; `maxlength=64`; Enter submits, Esc closes), Create (disabled-path = error copy inline), Cancel, per-row Connect (navigation), per-row Kill (immediate, no confirm — as-built ⚠), Presets button (opens preset-editor modal). Auto-refresh 5 s (client-local ambient: silent list swap; failure → REQ-LANDING-ERROR banner, **landed**). Files: `frontend/index.html`, `js/landing.js`.
-- `SCREEN-SESSION` — route `/session/{id}` (`ROUTE-SESSION-PAGE`); **enabling condition: `{id}` exists server-side** (unknown id → WS connect fails; terminal shows no session — as-built ⚠, see Interfaces ERR catalog); realizes `CAP-SESSION-MGMT` (`API-WS-SESSION` + `EVT-WS-*`), `CAP-NOTES` (`LIB-NOTE-EDITOR`), `CAP-PRESET-MGMT` (`LIB-PRESET-UI`). Required states: `STATE-SESSION-CONNECTION`, `STATE-NOTES`. **Interactive controls (default/empty-input states):** terminal (input live only when connected; keystrokes buffered nowhere — disconnect drops input), Reconnect button (visible in reconnecting/disconnected), scroll-lock toggle (default unlocked), split resizer (drag; default ~50%, clamps `INV-SPLIT-CLAMP-15-85`), editor collapse toggle (default **open**, REQ-NOTES-IA), note tabs (create/switch/delete; delete of readonly tabs → confirm modal; ≥1 tab invariant), note textarea (default empty; **blank/whitespace-only Send → silent no-op**, `notes.js:194`), Send (flips readonly), Copy, Export (`OUT-NOTES-EXPORT`), PresetPopup item click → insert-at-cursor. Kill from this screen: none (kill happens from list — as-built).
+- `SCREEN-SESSION` — route `/session/{id}` (`ROUTE-SESSION-PAGE`); **enabling condition: `{id}` exists server-side** (unknown id → WS connect fails; terminal shows no session — as-built ⚠, see Interfaces ERR catalog); realizes `CAP-SESSION-MGMT` (`API-WS-SESSION` + `EVT-WS-*`), `CAP-NOTES` (`LIB-NOTE-EDITOR`), `CAP-PRESET-MGMT` (`LIB-PRESET-UI`). Required states: `STATE-SESSION-CONNECTION`, `STATE-NOTES`. **Interactive controls (default/empty-input states):** terminal (input live only when connected; keystrokes buffered nowhere — disconnect drops input), Reconnect button (visible in reconnecting/disconnected), scroll-lock toggle (default unlocked), split resizer (drag; default ~50%, clamps `INV-SPLIT-CLAMP`), editor collapse toggle (default **open**, REQ-NOTES-IA), note tabs (create/switch/delete; delete of readonly tabs → confirm modal; ≥1 tab invariant), note textarea (default empty; **blank/whitespace-only Send → silent no-op**, `notes.js:194`), Send (flips readonly), Copy, Export (`OUT-NOTES-EXPORT`), PresetPopup item click → insert-at-cursor. Kill from this screen: none (kill happens from list — as-built).
 - Modal-surface classification: see REQ-MODAL-CONTRACT (all four overlays classified; `session-ended` = ambient layer triggered by `EVT-WS-CLOSED`).
 
 Navigation & layout:
 
 - `NAV-IA` — flat 2-node graph `/ ↔ /session/{id}`; no guards; `ROUTE-*` (Interfaces) provide the URL surface.
-- `RESPONSIVE-LAYOUT` — ≤768px vertical split; `INV-SPLIT-CLAMP-15-85` bounds the draggable divider 15–85%.
+- `RESPONSIVE-LAYOUT` — ≤768px vertical split; `INV-SPLIT-CLAMP` bounds the draggable divider 15–85%.
 
 State register (display + ambient/live):
 

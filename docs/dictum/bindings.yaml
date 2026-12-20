@@ -1,124 +1,321 @@
-# bindings.yaml — contract→code binding map (STANDARD Part 10d/10f)
-# Reverse-authored at base_ref c544a3c. All IDs coined (zero `DICT:` annotations recovered in code).
-# Self-validating per templates/binding-map.template.md: doc end (in-scope, owned ID), code end
-# (locators resolve, own code only), coverage (declared below).
-#
-# NOTE — all in-scope concerns are now Contract-grade, so the drift-detector's rung gate is open and this
-# map is live. The former aspirational contracts have landed with the slice plan and are bound below
-# (TELEMETRY-HEALTH/API-HEALTHZ, INV-SESSION-NAME-MAXLEN-64, INV-SESSION-NAME-TRIM, SEC-STORE-PERM,
-# INV-PRESETS-ATOMIC-WRITE crash proofs) — E2E is covered via e2e asserted_by rows; TOOL/E2E kinds
-# are not bindable per the binding-map template.
+# Contract-to-code binding map for the web-terminal doc set (STANDARD Part 10d/10f).
+# Read and write it only through dbind. E2E coverage rides e2e asserted_by rows;
+# TOOL/E2E kinds are not bindable per the binding-map template.
+schema_version: 1
 
 bindings:
 
-  # ---- HTTP API (own code: backend/api/) ----
-  API-LIST-SESSIONS:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET /api/sessions
-      - { path: backend/api/sessions.go, symbol: listSessions }
   API-CREATE-SESSION:
     locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # POST /api/sessions
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # POST /api/sessions
       - { path: backend/api/sessions.go, symbol: createSession }
-  API-KILL-SESSION:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # DELETE /api/sessions/{id}
-      - { path: backend/api/sessions.go, symbol: killSession }
-  API-WS-SESSION:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET /api/sessions/{id}/ws
-      - { path: backend/api/ws.go, symbol: handleWS }
+
   API-GET-PRESETS:
     locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET /api/presets
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/presets
       - { path: backend/api/presets.go, symbol: getPresets }
+
+  API-HEALTHZ:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /healthz
+    asserted_by:
+      - { path: backend/api/routes_test.go, symbol: TestHealthz200, run: "go -C backend test ./api -tags dev -run '^TestHealthz200$'" }
+
+  API-KILL-SESSION:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # DELETE /api/sessions/{id}
+      - { path: backend/api/sessions.go, symbol: killSession }
+
+  API-LIST-SESSIONS:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/sessions
+      - { path: backend/api/sessions.go, symbol: listSessions }
+
   API-PUT-PRESETS:
     locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # PUT /api/presets
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # PUT /api/presets
       - { path: backend/api/presets.go, symbol: putPresets }
+
   API-USE-PRESET:
     locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # POST /api/presets/{id}/use
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # POST /api/presets/{id}/use
       - { path: backend/api/presets.go, symbol: usePreset }
 
-  # ---- Page/static routes ----
-  ROUTE-LANDING-PAGE:
+  API-WS-SESSION:
     locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET / (serves index.html bytes directly)
-  ROUTE-SESSION-PAGE:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET /session/{id}
-  ROUTE-STATIC-ASSETS:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes }   # GET /vendor/*, /css/*, /js/*
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/sessions/{id}/ws
+      - { path: backend/api/ws.go, symbol: handleWS }
 
-  # ---- Entities ----
-  ENTITY-SESSION:
+  CONFIG-PORT:
     locators:
-      - { path: backend/session/model.go, symbol: Session }
-      - { path: backend/session/manager.go, symbol: Manager.Create }
-  ENTITY-PRESET:
+      - { path: backend/main.go, symbol: main } # PORT read, default "8080"
+
+  CONFIG-PRESET-FILE:
     locators:
-      - { path: backend/preset/model.go, symbol: Preset }
-  ENTITY-PRESET-STORE:                                     # persisted document shape of presets.json
-    locators:
-      - { path: backend/preset/model.go, symbol: PresetStore }
-      - { path: backend/preset/manager.go, symbol: Manager.writeAtomic }
-  ENTITY-NOTE-TAB:                                         # client-side localStorage document
+      - { path: backend/main.go, symbol: main } # PRESET_FILE read, default "/data/presets.json"
+      - { path: backend/preset/manager.go, symbol: NewManager } # drives load/save path
+
+  ENTITY-NOTE-TAB:
     locators:
       - { path: frontend/js/notes.js, symbol: NoteEditor._createTab }
       - { path: frontend/js/notes.js, symbol: NoteEditor._load }
       - { path: frontend/js/notes.js, symbol: NoteEditor._save }
 
-  # ---- WS event envelope (dispatcher-bound; see coverage.curated.EVT) ----
+  ENTITY-PRESET:
+    locators:
+      - { path: backend/preset/model.go, symbol: Preset }
+
+  ENTITY-PRESET-STORE:
+    locators:
+      - { path: backend/preset/model.go, symbol: PresetStore }
+      - { path: backend/preset/manager.go, symbol: Manager.writeAtomic }
+
+  ENTITY-SESSION:
+    locators:
+      - { path: backend/session/model.go, symbol: Session }
+      - { path: backend/session/manager.go, symbol: Manager.Create }
+
+  EVT-WS-CLOSED:
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS } # done-watcher
+      - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(closed)
+
+  EVT-WS-DISPLACED:
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS } # kick-watcher
+      - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(displaced)
+
   EVT-WS-INPUT:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS }
-      - { path: frontend/js/session.js, symbol: connect }        # adapter.onData → input frame
+      - { path: frontend/js/session.js, symbol: connect } # adapter.onData → input frame
+
+  EVT-WS-OUTPUT:
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS } # scrollback replay + outChan pump
+      - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(output)
+
   EVT-WS-RESIZE:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS }
-      - { path: frontend/js/session.js, symbol: connect }        # adapter.onResize → resize frame
-  EVT-WS-OUTPUT:
-    locators:
-      - { path: backend/api/ws.go, symbol: handleWS }            # scrollback replay + outChan pump
-      - { path: frontend/js/session.js, symbol: connect }        # ws.onmessage(output)
-  EVT-WS-CLOSED:
-    locators:
-      - { path: backend/api/ws.go, symbol: handleWS }            # done-watcher
-      - { path: frontend/js/session.js, symbol: connect }        # ws.onmessage(closed)
-  EVT-WS-DISPLACED:
-    locators:
-      - { path: backend/api/ws.go, symbol: handleWS }            # kick-watcher
-      - { path: frontend/js/session.js, symbol: connect }        # ws.onmessage(displaced)
+      - { path: frontend/js/session.js, symbol: connect } # adapter.onResize → resize frame
 
-  # ---- Library facades ----
-  LIB-TERMINAL-ADAPTER:
+  INV-CLEARCLIENT-OWNERSHIP:
     locators:
-      - { path: frontend/js/terminal.js, symbol: TerminalAdapter }
-  LIB-SESSION-MANAGER:
+      - { path: backend/session/model.go, symbol: Session.ClearClient }
+    asserted_by:
+      - { path: backend/session/model_test.go, symbol: TestClearClientOwnershipGuard, run: "go -C backend test ./session -run '^TestClearClientOwnershipGuard$'" }
+
+  INV-CLIENT-SINGLETON-KICK:
     locators:
-      - { path: backend/session/manager.go, symbol: Manager }
-  LIB-PRESET-MANAGER:
+      - { path: backend/session/model.go, symbol: Session.SetClient }
+    asserted_by:
+      - { path: backend/session/model_test.go, symbol: TestSetClientKicksPrior, run: "go -C backend test ./session -run '^TestSetClientKicksPrior$'" }
+      - { path: backend/api/ws_test.go, symbol: TestWSClientDisplacement, run: "go -C backend test ./api -tags dev -run '^TestWSClientDisplacement$'" }
+
+  INV-MRU-CAP:
     locators:
-      - { path: backend/preset/manager.go, symbol: Manager }
+      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedCap10, run: "go -C backend test ./preset -run '^TestMarkUsedCap10$'" }
+
+  INV-MRU-DEDUP:
+    locators:
+      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedDeduplication, run: "go -C backend test ./preset -run '^TestMarkUsedDeduplication$'" }
+
+  INV-MRU-FILTER-EXISTING:
+    locators:
+      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
+      - { path: backend/api/presets.go, symbol: putPresets }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedFiltersRemovedIDs, run: "go -C backend test ./preset -run '^TestMarkUsedFiltersRemovedIDs$'" }
+      - { path: backend/api/presets_test.go, symbol: TestPutPresetsFiltersRecentlyUsed, run: "go -C backend test ./api -tags dev -run '^TestPutPresetsFiltersRecentlyUsed$'" }
+
+  INV-MRU-SILENT-NONEXISTENT:
+    locators:
+      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
+      - { path: backend/api/presets.go, symbol: usePreset }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedNonExistentID, run: "go -C backend test ./preset -run '^TestMarkUsedNonExistentID$'" }
+      - { path: backend/api/presets_test.go, symbol: TestUsePresetNonExistent, run: "go -C backend test ./api -tags dev -run '^TestUsePresetNonExistent$'" }
+
+  INV-NOTE-ALWAYS-ONE-TAB:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteCurrent }
+      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteReadonly }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteCurrent > creates a new tab when deleting the last tab", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new tab when deleting the last tab'" }
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteReadonly > creates a new default tab when all tabs were readonly", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new default tab when all tabs were readonly'" }
+
+  INV-NOTE-DELETE-READONLY-ONLY:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor.deleteCurrent }
+      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteReadonly }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteCurrent > does nothing when active tab is editable", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'does nothing when active tab is editable'" }
+
+  INV-NOTE-NO-EMPTY-SEND:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor.sendContent }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor.sendContent > does nothing when content is empty or whitespace", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'does nothing when content is empty or whitespace'" }
+
+  INV-NOTE-SEND-MARKS-READONLY:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor.sendContent }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor.sendContent > marks the sent tab as readonly and creates a new editable tab", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'marks the sent tab as readonly and creates a new editable tab'" }
+
+  INV-NOTE-STATE-RECOVERY:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor._load }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._load > falls back to a new tab on corrupt localStorage", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'falls back to a new tab on corrupt localStorage'" }
+      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._load > resets activeTabId when stored id is missing from tabs", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'resets activeTabId when stored id is missing from tabs'" }
+
+  INV-PRESETS-ATOMIC-WRITE:
+    locators:
+      - { path: backend/preset/manager.go, symbol: Manager.writeAtomic }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestConcurrentSave, run: "go -C backend test ./preset -run '^TestConcurrentSave$'" }
+      - { path: backend/preset/atomic_internal_test.go, symbol: TestSaveFailurePreservesOriginal, run: "go -C backend test ./preset -tags dev -run '^TestSaveFailurePreservesOriginal$'" }
+      - { path: backend/preset/atomic_internal_test.go, symbol: TestSaveLeavesNoTempResidue, run: "go -C backend test ./preset -tags dev -run '^TestSaveLeavesNoTempResidue$'" }
+
+  INV-PRESETS-MISSING-FILE-OK:
+    locators:
+      - { path: backend/preset/manager.go, symbol: NewManager }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestNewManagerMissingFile, run: "go -C backend test ./preset -run '^TestNewManagerMissingFile$'" }
+
+  INV-RESIZE-POSITIVE-DIMS:
+    locators:
+      - { path: backend/api/ws.go, symbol: resizeDimsValid } # resize branch guard cols>0 && rows>0
+    asserted_by:
+      - { path: backend/api/guard_internal_test.go, symbol: TestResizeDimsValidGuard, run: "go -C backend test ./api -tags dev -run '^TestResizeDimsValidGuard$'" }
+
+  INV-SCROLLBACK-CAP-1MB:
+    locators:
+      - { path: backend/session/model.go, symbol: maxScrollback }
+      - { path: backend/session/model.go, symbol: scrollbackBuf.Write }
+    asserted_by:
+      - { path: backend/session/scrollback_test.go, symbol: TestScrollbackTruncation, run: "go -C backend test ./session -run '^TestScrollbackTruncation$'" }
+
+  INV-SESSION-AUTOCLEAN-ON-EXIT:
+    locators:
+      - { path: backend/session/pty.go, symbol: readLoop }
+      - { path: backend/session/manager.go, symbol: Manager.remove }
+    asserted_by:
+      - { path: backend/session/manager_test.go, symbol: TestAutoRemoveOnPipeClose, run: "go -C backend test ./session -run '^TestAutoRemoveOnPipeClose$'" }
+
+  INV-SESSION-NAME-MAXLEN:
+    locators:
+      - { path: backend/api/sessions.go, symbol: maxSessionNameLen } # server guard (frontend maxlength is UX, not enforcement)
+      - { path: backend/api/sessions.go, symbol: createSession }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
+
+  INV-SESSION-NAME-REQUIRED:
+    locators:
+      - { path: backend/api/sessions.go, symbol: createSession }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
+
+  INV-SESSION-NAME-TRIM:
+    locators:
+      - { path: backend/api/sessions.go, symbol: createSession } # strings.TrimSpace + reject empty-after-trim
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
+
+  INV-SESSION-NAME-UNIQUE:
+    locators:
+      - { path: backend/session/manager.go, symbol: Manager.Create }
+    asserted_by:
+      - { path: backend/session/manager_test.go, symbol: TestCreateNameUniqueness, run: "go -C backend test ./session -run '^TestCreateNameUniqueness$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
+
+  INV-SPLIT-CLAMP:
+    locators:
+      - { path: frontend/js/policy.js, symbol: clampSplitPct } # SPLIT_MIN_PCT/SPLIT_MAX_PCT single source
+      - { path: frontend/js/session.js, symbol: startResize }
+    asserted_by:
+      - { path: frontend/js/test/policy.test.js, symbol: clampSplitPct, run: "cd frontend && npx vitest run js/test/policy.test.js" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "split drag keeps the divider clamped to 15–85%", run: "cd frontend && npx playwright test -g 'clamped to 15' " }
+
+  INV-WS-RECONNECT-POLICY:
+    locators:
+      - { path: frontend/js/policy.js, symbol: reconnectDelayMs } # MAX_RECONNECT_ATTEMPTS/RECONNECT_BASE_MS/RECONNECT_CAP_MS single source
+      - { path: frontend/js/session.js, symbol: scheduleReconnect }
+    asserted_by:
+      - { path: frontend/js/test/policy.test.js, symbol: reconnectDelayMs, run: "cd frontend && npx vitest run js/test/policy.test.js" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "dropped socket reconnects to connected", run: "cd frontend && npx playwright test -g 'dropped socket'" }
+
+  INV-WS-SESSION-MUST-EXIST:
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS }
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSNotFound, run: "go -C backend test ./api -tags dev -run '^TestWSNotFound$'" }
+
+  INV-XSS-ESCAPE-HTML:
+    locators:
+      - { path: frontend/js/utils.js, symbol: escapeHtml }
+      - { path: frontend/js/landing.js, symbol: loadSessions }
+      - { path: frontend/js/session.js, symbol: renderStatusBar }
+    asserted_by:
+      - { path: frontend/js/test/utils.test.js, symbol: "escapeHtml > neutralises XSS payload", run: "cd frontend && npx vitest run js/test/utils.test.js -t 'neutralises XSS payload'" }
+
   LIB-NOTE-EDITOR:
     locators:
       - { path: frontend/js/notes.js, symbol: NoteEditor }
+
+  LIB-PRESET-MANAGER:
+    locators:
+      - { path: backend/preset/manager.go, symbol: Manager }
+
   LIB-PRESET-UI:
     locators:
       - { path: frontend/js/presets.js, symbol: PresetPopup }
       - { path: frontend/js/presets.js, symbol: PresetEditor }
+
+  LIB-SESSION-MANAGER:
+    locators:
+      - { path: backend/session/manager.go, symbol: Manager }
+
+  LIB-TERMINAL-ADAPTER:
+    locators:
+      - { path: frontend/js/terminal.js, symbol: TerminalAdapter }
+
   LIB-UTILS:
     locators:
       - { path: frontend/js/utils.js, symbol: escapeHtml }
       - { path: frontend/js/utils.js, symbol: formatRelative }
 
-  # ---- Screens ----
+  OUT-NOTES-EXPORT:
+    locators:
+      - { path: frontend/js/notes.js, symbol: NoteEditor.exportAll }
+    asserted_by:
+      - { path: frontend/js/test/notes-export.test.js, symbol: exportAll, run: "cd frontend && npx vitest run js/test/notes-export.test.js" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "Export downloads notes-{sessionName}", run: "cd frontend && npx playwright test -g 'Export downloads'" }
+
+  ROUTE-LANDING-PAGE:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET / (serves index.html bytes directly)
+
+  ROUTE-SESSION-PAGE:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /session/{id}
+
+  ROUTE-STATIC-ASSETS:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /vendor/*, /css/*, /js/*
+
   SCREEN-LANDING:
     locators:
       - { path: frontend/index.html }
       - { path: frontend/js/landing.js }
+
   SCREEN-SESSION:
     locators:
       - { path: frontend/session.html }
@@ -126,228 +323,14 @@ bindings:
       - { path: frontend/js/notes.js }
       - { path: frontend/js/presets.js }
 
-  # ---- Invariants (enforcement locators + verbatim asserted_by) ----
-  INV-SESSION-NAME-UNIQUE:
-    locators:
-      - { path: backend/session/manager.go, symbol: Manager.Create }
-    asserted_by:
-      - { path: backend/session/manager_test.go, symbol: TestCreateNameUniqueness,
-          run: "go -C backend test ./session -run '^TestCreateNameUniqueness$'" }
-      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict,
-          run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
-  INV-SESSION-NAME-REQUIRED:
-    locators:
-      - { path: backend/api/sessions.go, symbol: createSession }
-    asserted_by:
-      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName,
-          run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
-  INV-SESSION-AUTOCLEAN-ON-EXIT:
-    locators:
-      - { path: backend/session/pty.go, symbol: readLoop }
-      - { path: backend/session/manager.go, symbol: Manager.remove }
-    asserted_by:
-      - { path: backend/session/manager_test.go, symbol: TestAutoRemoveOnPipeClose,
-          run: "go -C backend test ./session -run '^TestAutoRemoveOnPipeClose$'" }
-  INV-SCROLLBACK-CAP-1MB:
-    locators:
-      - { path: backend/session/model.go, symbol: maxScrollback }
-      - { path: backend/session/model.go, symbol: scrollbackBuf.Write }
-    asserted_by:
-      - { path: backend/session/scrollback_test.go, symbol: TestScrollbackTruncation,
-          run: "go -C backend test ./session -run '^TestScrollbackTruncation$'" }
-  INV-CLIENT-SINGLETON-KICK:
-    locators:
-      - { path: backend/session/model.go, symbol: Session.SetClient }
-    asserted_by:
-      - { path: backend/session/model_test.go, symbol: TestSetClientKicksPrior,
-          run: "go -C backend test ./session -run '^TestSetClientKicksPrior$'" }
-      - { path: backend/api/ws_test.go, symbol: TestWSClientDisplacement,
-          run: "go -C backend test ./api -tags dev -run '^TestWSClientDisplacement$'" }
-  INV-CLEARCLIENT-OWNERSHIP:
-    locators:
-      - { path: backend/session/model.go, symbol: Session.ClearClient }
-    asserted_by:
-      - { path: backend/session/model_test.go, symbol: TestClearClientOwnershipGuard,
-          run: "go -C backend test ./session -run '^TestClearClientOwnershipGuard$'" }
-  INV-WS-SESSION-MUST-EXIST:
-    locators:
-      - { path: backend/api/ws.go, symbol: handleWS }
-    asserted_by:
-      - { path: backend/api/ws_test.go, symbol: TestWSNotFound,
-          run: "go -C backend test ./api -tags dev -run '^TestWSNotFound$'" }
-  INV-RESIZE-POSITIVE-DIMS:
-    locators:
-      - { path: backend/api/ws.go, symbol: resizeDimsValid }     # resize branch guard cols>0 && rows>0
-    asserted_by:
-      - { path: backend/api/guard_internal_test.go, symbol: TestResizeDimsValidGuard,
-          run: "go -C backend test ./api -tags dev -run '^TestResizeDimsValidGuard$'" }
-  INV-MRU-CAP-10:
-    locators:
-      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedCap10,
-          run: "go -C backend test ./preset -run '^TestMarkUsedCap10$'" }
-  INV-MRU-DEDUP:
-    locators:
-      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedDeduplication,
-          run: "go -C backend test ./preset -run '^TestMarkUsedDeduplication$'" }
-  INV-MRU-FILTER-EXISTING:
-    locators:
-      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
-      - { path: backend/api/presets.go, symbol: putPresets }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedFiltersRemovedIDs,
-          run: "go -C backend test ./preset -run '^TestMarkUsedFiltersRemovedIDs$'" }
-      - { path: backend/api/presets_test.go, symbol: TestPutPresetsFiltersRecentlyUsed,
-          run: "go -C backend test ./api -tags dev -run '^TestPutPresetsFiltersRecentlyUsed$'" }
-  INV-MRU-SILENT-NONEXISTENT:
-    locators:
-      - { path: backend/preset/manager.go, symbol: Manager.MarkUsed }
-      - { path: backend/api/presets.go, symbol: usePreset }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedNonExistentID,
-          run: "go -C backend test ./preset -run '^TestMarkUsedNonExistentID$'" }
-      - { path: backend/api/presets_test.go, symbol: TestUsePresetNonExistent,
-          run: "go -C backend test ./api -tags dev -run '^TestUsePresetNonExistent$'" }
-  INV-PRESETS-ATOMIC-WRITE:
-    locators:
-      - { path: backend/preset/manager.go, symbol: Manager.writeAtomic }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestConcurrentSave,
-          run: "go -C backend test ./preset -run '^TestConcurrentSave$'" }
-      - { path: backend/preset/atomic_internal_test.go, symbol: TestSaveFailurePreservesOriginal,
-          run: "go -C backend test ./preset -tags dev -run '^TestSaveFailurePreservesOriginal$'" }
-      - { path: backend/preset/atomic_internal_test.go, symbol: TestSaveLeavesNoTempResidue,
-          run: "go -C backend test ./preset -tags dev -run '^TestSaveLeavesNoTempResidue$'" }
-  INV-PRESETS-MISSING-FILE-OK:
-    locators:
-      - { path: backend/preset/manager.go, symbol: NewManager }
-    asserted_by:
-      - { path: backend/preset/manager_test.go, symbol: TestNewManagerMissingFile,
-          run: "go -C backend test ./preset -run '^TestNewManagerMissingFile$'" }
-  INV-XSS-ESCAPE-HTML:
-    locators:
-      - { path: frontend/js/utils.js, symbol: escapeHtml }
-      - { path: frontend/js/landing.js, symbol: loadSessions }
-      - { path: frontend/js/session.js, symbol: renderStatusBar }
-    asserted_by:
-      - { path: frontend/js/test/utils.test.js, symbol: "escapeHtml > neutralises XSS payload",
-          run: "cd frontend && npx vitest run js/test/utils.test.js -t 'neutralises XSS payload'" }
-  INV-NOTE-NO-EMPTY-SEND:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor.sendContent }
-    asserted_by:
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor.sendContent > does nothing when content is empty or whitespace",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'does nothing when content is empty or whitespace'" }
-  INV-NOTE-SEND-MARKS-READONLY:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor.sendContent }
-    asserted_by:
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor.sendContent > marks the sent tab as readonly and creates a new editable tab",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'marks the sent tab as readonly and creates a new editable tab'" }
-  INV-NOTE-DELETE-READONLY-ONLY:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor.deleteCurrent }
-      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteReadonly }
-    asserted_by:
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteCurrent > does nothing when active tab is editable",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'does nothing when active tab is editable'" }
-  INV-NOTE-ALWAYS-ONE-TAB:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteCurrent }
-      - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteReadonly }
-    asserted_by:
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteCurrent > creates a new tab when deleting the last tab",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new tab when deleting the last tab'" }
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteReadonly > creates a new default tab when all tabs were readonly",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new default tab when all tabs were readonly'" }
-  INV-NOTE-STATE-RECOVERY:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor._load }
-    asserted_by:
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._load > falls back to a new tab on corrupt localStorage",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'falls back to a new tab on corrupt localStorage'" }
-      - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._load > resets activeTabId when stored id is missing from tabs",
-          run: "cd frontend && npx vitest run js/test/notes.test.js -t 'resets activeTabId when stored id is missing from tabs'" }
-  INV-SPLIT-CLAMP-15-85:
-    locators:
-      - { path: frontend/js/policy.js, symbol: clampSplitPct }   # SPLIT_MIN_PCT/SPLIT_MAX_PCT single source
-      - { path: frontend/js/session.js, symbol: startResize }
-    asserted_by:
-      - { path: frontend/js/test/policy.test.js, symbol: "clampSplitPct",
-          run: "cd frontend && npx vitest run js/test/policy.test.js" }
-      - { path: frontend/e2e/desktop/session.spec.js, symbol: "split drag keeps the divider clamped to 15–85%",
-          run: "cd frontend && npx playwright test -g 'clamped to 15' " }
-  INV-WS-RECONNECT-POLICY:
-    locators:
-      - { path: frontend/js/policy.js, symbol: reconnectDelayMs } # MAX_RECONNECT_ATTEMPTS/RECONNECT_BASE_MS/RECONNECT_CAP_MS single source
-      - { path: frontend/js/session.js, symbol: scheduleReconnect }
-    asserted_by:
-      - { path: frontend/js/test/policy.test.js, symbol: "reconnectDelayMs",
-          run: "cd frontend && npx vitest run js/test/policy.test.js" }
-      - { path: frontend/e2e/desktop/session.spec.js, symbol: "dropped socket reconnects to connected",
-          run: "cd frontend && npx playwright test -g 'dropped socket'" }
-
-  # ---- Config ----
-  CONFIG-PORT:
-    locators:
-      - { path: backend/main.go, symbol: main }                  # PORT read, default "8080"
-  CONFIG-PRESET-FILE:
-    locators:
-      - { path: backend/main.go, symbol: main }                  # PRESET_FILE read, default "/data/presets.json"
-      - { path: backend/preset/manager.go, symbol: NewManager }  # drives load/save path
-
-  # ---- Emitted document ----
-  OUT-NOTES-EXPORT:
-    locators:
-      - { path: frontend/js/notes.js, symbol: NoteEditor.exportAll }
-    asserted_by:
-      - { path: frontend/js/test/notes-export.test.js, symbol: "exportAll",
-          run: "cd frontend && npx vitest run js/test/notes-export.test.js" }
-      - { path: frontend/e2e/desktop/session.spec.js, symbol: "Export downloads notes-{sessionName}",
-          run: "cd frontend && npx playwright test -g 'Export downloads'" }
-
-  # ---- Landed with the slice plan (rows 1-7) ----
-  API-HEALTHZ:
-    locators:
-      - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /healthz
-    asserted_by:
-      - { path: backend/api/routes_test.go, symbol: TestHealthz200,
-          run: "go -C backend test ./api -tags dev -run '^TestHealthz200$'" }
-
-  INV-SESSION-NAME-TRIM:
-    locators:
-      - { path: backend/api/sessions.go, symbol: createSession } # strings.TrimSpace + reject empty-after-trim
-    asserted_by:
-      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName,
-          run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
-      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed,
-          run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
-
-  INV-SESSION-NAME-MAXLEN-64:
-    locators:
-      - { path: backend/api/sessions.go, symbol: maxSessionNameLen } # server guard (frontend maxlength is UX, not enforcement)
-      - { path: backend/api/sessions.go, symbol: createSession }
-    asserted_by:
-      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen,
-          run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
-
   SEC-STORE-PERM:
     locators:
       - { path: backend/preset/manager.go, symbol: Manager.writeAtomic } # os.WriteFile 0600
     asserted_by:
-      - { path: backend/preset/perm_test.go, symbol: TestSavedFileMode0600,
-          run: "go -C backend test ./preset -run '^TestSavedFileMode0600$'" }
-
-# No entries are deliberately UNBOUND: every formerly-aspirational contract (API-HEALTHZ,
-# INV-SESSION-NAME-MAXLEN-64/TRIM, SEC-STORE-PERM, crash-atomicity) landed with the slice plan and is bound above.
+      - { path: backend/preset/perm_test.go, symbol: TestSavedFileMode0600, run: "go -C backend test ./preset -run '^TestSavedFileMode0600$'" }
 
 coverage:
-  fully_bound: [API, ENTITY, LIB, SCREEN, ROUTE]
+  fully_bound: [API, ENTITY, INV, LIB, OUT, ROUTE, SCREEN]
   curated:
-    EVT: "all 5 frames realized by a single WS dispatcher (locus: backend/api/ws.go:handleWS); per-frame symbols n/a"
-    INV: "enforcement locators + verbatim asserted_by; all former owed/silent rows landed and bound (resize guard, split clamp, reconnect policy, name trim/maxlen, preset crash-atomicity); no silent omissions"
-    OUT: "single emitted document (OUT-NOTES-EXPORT) bound; assertion landed (unit + e2e)"
     COMPONENT: "realization covered via LIB/API/ENTITY locators and INV asserted_by; no standalone COMPONENT binding (thin compile-time units)"
+    EVT: "all frames realized by a single WS dispatcher (locus: backend/api/ws.go:handleWS); per-frame symbols n/a"
