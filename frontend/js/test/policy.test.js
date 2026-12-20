@@ -7,6 +7,8 @@ import {
   RECONNECT_CAP_MS,
   clampSplitPct,
   reconnectDelayMs,
+  SESSION_NAME_MAX,
+  checkSessionName,
 } from '../policy.js';
 
 describe('INV-SPLIT-CLAMP', () => {
@@ -51,5 +53,31 @@ describe('INV-WS-RECONNECT-POLICY', () => {
     expect(reconnectDelayMs(4)).toBe(10000);
     expect(reconnectDelayMs(9)).toBe(10000);
     expect(reconnectDelayMs(100)).toBe(10000);
+  });
+});
+
+describe('INV-SESSION-NAME-MAXLEN / -REQUIRED / -TRIM (client check)', () => {
+  it('trims and accepts a normal name', () => {
+    expect(checkSessionName('  build  ')).toEqual({ name: 'build', error: null });
+  });
+
+  it('rejects empty and whitespace-only names as required', () => {
+    expect(checkSessionName('').error).toBe('required');
+    expect(checkSessionName(' \t\n ').error).toBe('required');
+    expect(checkSessionName(undefined).error).toBe('required');
+  });
+
+  it('counts code points, not UTF-16 units or bytes', () => {
+    expect(SESSION_NAME_MAX).toBe(64);
+    expect(checkSessionName('a'.repeat(64)).error).toBeNull();
+    expect(checkSessionName('a'.repeat(65)).error).toBe('too-long');
+    expect(checkSessionName('界'.repeat(64)).error).toBeNull();
+    // An emoji is 2 UTF-16 units; 64 of them (128 units) is still within the limit.
+    expect(checkSessionName('🙂'.repeat(64)).error).toBeNull();
+    expect(checkSessionName('🙂'.repeat(65)).error).toBe('too-long');
+  });
+
+  it('measures the length after trimming', () => {
+    expect(checkSessionName(`  ${'a'.repeat(64)}  `).error).toBeNull();
   });
 });
