@@ -2,14 +2,15 @@
 
 ## Documentation standard (Dictum)
 
-- The repo follows Dictum `v1.2.0` (`https://github.com/pnjacket/dictum`). It is not vendored in
-  this repo. Resolve `STANDARD.md`, `concerns/11.x`, `templates/`, `GLOSSARY.md` and
-  `failure-mode-catalog.md` from that tag.
-- Never edit Dictum material. An upgrade moves to a newer signed tag and runs the upgrade walk.
+- The repo follows Dictum `v1.2.0` (commit `48040ba`), vendored under [`dictum/`](dictum/)
+  from `https://github.com/pnjacket/dictum`.
+- Resolve `STANDARD.md`, `concerns/11.x`, `templates/`, `GLOSSARY.md` and
+  `failure-mode-catalog.md` under `dictum/`. The doc set is a separate folder, `docs/dictum/`.
+- Never edit the vendored copy. An upgrade re-vendors a newer signed tag and runs the upgrade walk.
 - Stamp the manifest's `authored_against` with `v1.2.0`.
-- Skills: `doc-scaffold`, `doc-excavate`, `doc-levelup`, `doc-feature`, `doc-change-impact`,
-  `report-failure-mode`.
-- Agents: `doc-maturity-auditor`, `code-cartographer`, `drift-detector`,
+- Skills, in `.claude/`: `doc-scaffold`, `doc-excavate`, `doc-levelup`, `doc-feature`,
+  `doc-change-impact`, `report-failure-mode`.
+- Agents, in `.claude/`: `doc-maturity-auditor`, `code-cartographer`, `drift-detector`,
   `implementation-planner`, `concern-specialist`.
 
 ## Doc set
@@ -51,7 +52,7 @@
 - Where `dbind` and the Dictum material differ, follow `dbind`.
 - Mint semantic contract IDs (`CAP-ADD`, not `CAP-003`).
 - When a skill or agent says to write the binding map, use `dbind` commands, not
-  `templates/binding-map.template.md`.
+  `dictum/templates/binding-map.template.md`.
 - Before committing a change to the map, run `dbind validate && dbind format --check`.
 
 ## Branches
