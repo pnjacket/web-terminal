@@ -70,7 +70,7 @@ Coverage map (contract → checking suite; `✓` = asserted today, `—` = owed;
 | `INV-NOTE-*` | `frontend/js/test/notes.test.js` (20) ✓ |
 | `INV-RESIZE-POSITIVE-DIMS` | `backend/api/guard_internal_test.go` + `TestResize*` ✓ |
 | `INV-SPLIT-CLAMP`, `INV-WS-RECONNECT-POLICY` | `frontend/js/policy.js` single-source constants asserted by `frontend/js/test/policy.test.js`; behavior proven in `frontend/e2e/desktop/session.spec.js` (drag-past-edge clamp; socket-drop → reconnect) ✓ |
-| `INV-SESSION-NAME-MAXLEN` | backend guard `maxSessionNameLen` (`backend/api/sessions.go`) + `TestCreateSessionNameMaxLen` ✓ |
+| `INV-SESSION-NAME-MAXLEN` | backend guard `maxSessionNameLen` (`backend/api/sessions.go`) + `TestCreateSessionNameMaxLen` ✓ for ASCII; code-point count — owed (row below) |
 | `INV-SESSION-NAME-TRIM` | trim+reject in handler + `TestCreateSessionWhitespaceName`/`TestCreateSessionNameTrimmed` ✓ |
 | `INV-PRESETS-ATOMIC-WRITE` (crash) | `backend/preset/atomic_internal_test.go` (failed save preserves original; no temp residue) ✓ |
 | `SEC-STORE-PERM` (0600) | `backend/preset/perm_test.go` ✓ |
@@ -78,7 +78,7 @@ Coverage map (contract → checking suite; `✓` = asserted today, `—` = owed;
 | Modal focus-trap (`REQ-MODAL-CONTRACT`) | `frontend/js/test/trap-focus.test.js` + e2e tab-cycle/Esc-restore specs ✓ |
 | `API-RENAME-SESSION` (200 / 400 body / 400 name incl. whitespace-only and > 64 code points / 404 / 409 / same-name no-op), `INV-SESSION-NAME-UNIQUE` on rename incl. two concurrent renames to one name (exactly one wins), `INV-SESSION-NAME-MAXLEN` code-point count (64 multi-byte characters accepted, 65 rejected — on create too), `INV-SESSION-RENAME-PRESERVES` | session-manager unit + API integration tests — owed |
 | `EVT-WS-RENAMED` (sent to the attached client on a changing rename; not sent on same-name rename; not sent to a displaced client) | WS integration test over real framing — owed |
-| `CONTROL-RENAME` behavior (save on Enter/blur, Escape cancel, unchanged-name no request, error copy per status, refresh keeps an open edit, `renamed` retitles the page) | frontend unit tests — owed |
+| `CONTROL-RENAME` behavior (save on Enter/blur, Escape cancel, unchanged-name no request, error copy per status, refresh keeps an open edit, `renamed` retitles the page); `A11Y-RENAME` (button's accessible name "Rename session", error text described-by the field, focus back on the pencil after save/cancel) | frontend unit tests + e2e — owed |
 | Real-flow E2E (REQ-E2E) | `frontend/e2e/` — 20 Playwright specs (desktop + mobile projects) green vs compose stack ✓ |
 
 Quality bars (CI gates as built): backend tests+govulncheck · lint-go · frontend tests+lint+npm-audit(high) · Trivy fs (HIGH/CRITICAL fails) · CodeQL · release blocked on ci+codeql. Flake policy: REQ-FLAKE (zero retries, no quarantine).
@@ -96,7 +96,7 @@ Event-surface disposition (delivery/authz/fan-out parity): delivery ✓ (WS roun
 **Contract-grade self-assessment** (bar: coverage map over every in-scope contract ID incl. edges/`n/a` rows + `E2E-STANDARD` specifying control operation + quality bars incl. flake policy + test-data strategy):
 
 - Pyramid + test data + fidelity map: specified above ✓ (substitution list explicit; "no externals at E2E tier" stated, not omitted).
-- Coverage map: area rows above + locator-level `bindings.yaml`; parity dispositions for events ✓, `SUCCESS`/`ROUTE` given explicit `n/a` (no silent omissions) ✓; input-edge dispositions per element ✓ (all edges now tested).
+- Coverage map: area rows above + locator-level `bindings.yaml`; parity dispositions for events ✓, `SUCCESS`/`ROUTE` given explicit `n/a` (no silent omissions) ✓; input-edge dispositions per element ✓ (all pre-rename edges tested; rename edges owed with the rename slices).
 - `E2E-STANDARD`: tool (Playwright), fidelity (release artifact, nothing substituted), per-screen control battery incl. empty/default states, outcome rule (rendered, determinism-friendly) ✓.
 - Quality bars: CI gate list ✓ + flake/re-run policy (zero retries/no quarantine; recording rule) ✓.
 - **Residuals:** the rename rows above (unit, integration, WS and E2E incl. `JOURNEY-RENAME` desktop + phone) are owed with the rename slices; otherwise **none owed** — REQ-OVED-ORDER steps (1)→(3), the REQ-LOCAL-GATE one-liner, the error-catalog proofs (500 fault-injection + 405, `backend/api/errors_test.go`), and the E2E battery all **landed this pass**. `Verified` stays withheld per its owning rule (Delivery/`build-status.md`: reproduced deploy at the next release, manual smoke), not because of any test debt.

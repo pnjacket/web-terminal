@@ -221,12 +221,15 @@ bindings:
       - { path: backend/api/sessions.go, symbol: createSession }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
+      - { arm: code-points, owed: API-CREATE-SESSION } # 64 multi-byte code points accepted, 65 rejected; current guard counts bytes
+      - { arm: rename, owed: API-RENAME-SESSION }
 
   INV-SESSION-NAME-REQUIRED:
     locators:
       - { path: backend/api/sessions.go, symbol: createSession }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
+      - { arm: rename, owed: API-RENAME-SESSION }
 
   INV-SESSION-NAME-TRIM:
     locators:
@@ -234,6 +237,7 @@ bindings:
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
+      - { arm: rename, owed: API-RENAME-SESSION }
 
   INV-SESSION-NAME-UNIQUE:
     locators:
@@ -241,6 +245,7 @@ bindings:
     asserted_by:
       - { path: backend/session/manager_test.go, symbol: TestCreateNameUniqueness, run: "go -C backend test ./session -run '^TestCreateNameUniqueness$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
+      - { arm: rename, owed: API-RENAME-SESSION } # 409 on rename, incl. two concurrent renames to one name
 
   INV-SESSION-RENAME-PRESERVES:
     locators: []
@@ -342,4 +347,5 @@ coverage:
   fully_bound: [API, ENTITY, INV, LIB, OUT, ROUTE, SCREEN]
   curated:
     COMPONENT: "realization covered via LIB/API/ENTITY locators and INV asserted_by; no standalone COMPONENT binding (thin compile-time units)"
+    CONTROL: "a control is part of its screen's contract (UX 11.9); realized through the SCREEN-LANDING and SCREEN-SESSION bindings"
     EVT: "all frames realized by a single WS dispatcher (locus: backend/api/ws.go:handleWS); per-frame symbols n/a"
