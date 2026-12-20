@@ -1,5 +1,6 @@
 import { escapeHtml, formatRelative, trapFocus } from '/js/utils.js';
 import { PresetEditor } from '/js/presets.js';
+import { checkSessionName } from '/js/policy.js';
 
 const tbody = document.getElementById('sessions-tbody');
 const emptyState = document.getElementById('empty-state');
@@ -104,9 +105,13 @@ modalInput.addEventListener('keydown', (e) => {
 });
 
 modalCreate.addEventListener('click', async () => {
-  const name = modalInput.value.trim();
-  if (!name) {
+  const { name, error } = checkSessionName(modalInput.value);
+  if (error === 'required') {
     modalError.textContent = 'Session name is required.';
+    return;
+  }
+  if (error === 'too-long') {
+    modalError.textContent = 'Name is too long.';
     return;
   }
 

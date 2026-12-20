@@ -5,13 +5,30 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 
 	"web-terminal/session"
 )
 
+// maxSessionNameLen bounds a session name in Unicode code points, not bytes
+// (INV-SESSION-NAME-MAXLEN).
 const maxSessionNameLen = 64
+
+// validSessionName trims raw and reports whether the result is a valid session
+// name: non-empty (INV-SESSION-NAME-REQUIRED, INV-SESSION-NAME-TRIM) and at most
+// maxSessionNameLen code points. It is the one name check shared by every
+// handler that accepts a name. The server is authoritative: the browser's trim
+// differs on a few code points (U+0085, U+FEFF), and the client shows a
+// generic retry message for any 400 it did not predict.
+func validSessionName(raw string) (string, bool) {
+	name := strings.TrimSpace(raw)
+	if name == "" || utf8.RuneCountInString(name) > maxSessionNameLen {
+		return "", false
+	}
+	return name, true
+}
 
 func (h *handler) listSessions(w http.ResponseWriter, r *http.Request) {
 	sessions := h.manager.List()
@@ -27,8 +44,8 @@ func (h *handler) createSession(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
-	name := strings.TrimSpace(req.Name)
-	if name == "" || len(name) > maxSessionNameLen {
+	name, ok := validSessionName(req.Name)
+	if !ok {
 		http.Error(w, "invalid session name", http.StatusBadRequest)
 		return
 	}

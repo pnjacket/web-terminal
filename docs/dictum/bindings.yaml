@@ -219,25 +219,31 @@ bindings:
     locators:
       - { path: backend/api/sessions.go, symbol: maxSessionNameLen } # server guard (frontend maxlength is UX, not enforcement)
       - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/sessions.go, symbol: validSessionName }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
-      - { arm: code-points, owed: API-CREATE-SESSION } # 64 multi-byte code points accepted, 65 rejected; current guard counts bytes
       - { arm: rename, owed: API-RENAME-SESSION }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLenCodePoints$'", arm: code-points }
+      - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
 
   INV-SESSION-NAME-REQUIRED:
     locators:
       - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/sessions.go, symbol: validSessionName }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
       - { arm: rename, owed: API-RENAME-SESSION }
+      - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
 
   INV-SESSION-NAME-TRIM:
     locators:
       - { path: backend/api/sessions.go, symbol: createSession } # strings.TrimSpace + reject empty-after-trim
+      - { path: backend/api/sessions.go, symbol: validSessionName }
     asserted_by:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
       - { arm: rename, owed: API-RENAME-SESSION }
+      - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
 
   INV-SESSION-NAME-UNIQUE:
     locators:
