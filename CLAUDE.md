@@ -45,6 +45,8 @@
 - The binding map is `docs/dictum/bindings.yaml`. Read and write it only through `dbind`
   (`dictum-binder` `v1.0.0`), never by hand.
 - Install: `uv tool install --python 3.11 "git+https://github.com/pnjacket/dictum-binder@v1.0.0"`.
+- Run `dbind` from the repo root with `--file docs/dictum/bindings.yaml`: locator paths are
+  repo-relative, so `--check-paths` only resolves from the root.
 - To find a contract in code or docs, start with `dbind get <ID>`, before `grep` or any other
   search. If a contract that should be bound isn't, fix the binding.
 - Every command prints one JSON envelope (`--human` for readable output) and exits 0 (clean or
@@ -53,7 +55,8 @@
 - Mint semantic contract IDs (`CAP-ADD`, not `CAP-003`).
 - When a skill or agent says to write the binding map, use `dbind` commands, not
   `dictum/templates/binding-map.template.md`.
-- Before committing a change to the map, run `dbind validate && dbind format --check`.
+- Before committing a change to the map, run `dbind validate && dbind format --check` (with the
+  `--file` above).
 
 ## Branches
 
