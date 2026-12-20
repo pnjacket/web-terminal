@@ -36,4 +36,4 @@ All four in-scope `CAP-*` are **built** (rows above), none yet **Verified**. All
 
 ## Defects that revoke/qualify status
 
-- `INV-SESSION-NAME-MAXLEN-64` / `INV-SESSION-NAME-TRIM` — former defects (backend enforcement + trim/reject owed); **both fixed and regression-tested this pass** (`backend/api/sessions.go`, `TestCreateSessionNameMaxLen`/`WhitespaceName`/`NameTrimmed`). No defects currently qualify slice status.
+- `INV-SESSION-NAME-MAXLEN` / `INV-SESSION-NAME-TRIM` — former defects (backend enforcement + trim/reject owed); **both fixed and regression-tested this pass** (`backend/api/sessions.go`, `TestCreateSessionNameMaxLen`/`WhitespaceName`/`NameTrimmed`). No defects currently qualify slice status.
