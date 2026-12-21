@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main, "release/*", "maintenance/*"]
   workflow_call:
+    inputs:
+      ref:
+        description: Branch to gate (empty = the triggering ref)
+        type: string
+        default: ''
+      sha:
+        description: Exact commit of that branch to gate (empty = its head)
+        type: string
+        default: ''
   schedule:
     - cron: '0 9 * * 1'  # Weekly on Monday at 09:00 UTC
 
@@ -29,6 +38,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || inputs.ref }}
 
       - uses: actions/setup-go@v5
         if: matrix.language == 'go'
@@ -50,3 +61,6 @@ jobs:
         uses: github/codeql-action/analyze@v3
         with:
           category: '/language:${{ matrix.language }}'
+          # When called to gate another branch, attribute results to it.
+          ref: ${{ inputs.sha && format('refs/heads/{0}', inputs.ref) || '' }}
+          sha: ${{ inputs.sha }}
