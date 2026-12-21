@@ -127,7 +127,7 @@ WebSocket event envelope — all frames `{type, data?, cols?, rows?, name?}`; `d
 Library facades (browser/app-internal swappable seams):
 
 - `LIB-TERMINAL-ADAPTER` — `frontend/js/terminal.js:TerminalAdapter`; isolates all xterm usage. Methods (realized set, `[REVISIT]` grown past SPEC §8's 6): `attach(el)`, `write(data,cb?)`, `onData(cb)`, `onResize(cb)`, `resize(c,r)`, `focus()`, `dispose()`, `scrollToBottom()`, `toggleScrollLock(force?)`, `saveViewportPosition()`, `restoreViewportPosition()`, getters `isAtBottom`, `viewportY`, `scrollLock`. Deps: `DEP-XTERM`, `DEP-XTERM-FIT`, `DEP-XTERM-WELINKS`.
-- `LIB-UTILS` — `frontend/js/utils.js`: `escapeHtml(str)`, `formatRelative(iso)`. Used by landing/session rendering; enforces `INV-XSS-ESCAPE-HTML`.
+- `LIB-UTILS` — `frontend/js/utils.js`: `escapeHtml(str)`, `formatRelative(iso)`. `formatRelative` serves landing/session rendering; `escapeHtml` enforces `INV-XSS-ESCAPE-HTML` on any `innerHTML` path (session names reach the DOM as text, never markup).
 - `LIB-NOTE-EDITOR` — `frontend/js/notes.js:NoteEditor`: `init`, `switchTab`, `sendContent`, `copyContent`, `exportAll`, `deleteCurrent`, `deleteAllReadonly`, `prependContent`. Depends on `DEP-CODEMIRROR`; realizes `ENTITY-NOTE-TAB`, `OUT-NOTES-EXPORT`, `INV-NOTE-*`. `[REVISIT]` couples to the terminal via `window` globals (Smell S-7).
 - `LIB-PRESET-UI` — `frontend/js/presets.js`: `PresetPopup`, `PresetEditor`. Talks to `API-GET-PRESETS`, `API-PUT-PRESETS`, `API-USE-PRESET`.
 - `LIB-SESSION-MANAGER` — `backend/session/manager.go` (server-side service facade; see Architecture `COMPONENT-SESSION-MGR`).
@@ -149,4 +149,4 @@ Emitted document:
 - Id-format: UUIDv4 (Domain-owned) with lookup-based validator rationale ✓. Bounds stated once each (`INV-SESSION-NAME-MAXLEN`, `INV-MRU-CAP` — the latter with its PUT-bypass honestly scoped ⚠ advisory).
 - `OUT-NOTES-EXPORT`: field/section/order/separator contract complete; assertion **landed** (unit + e2e).
 - Versioning: absent-scope (co-deployed client) — Non-goals, partition complete.
-- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta is built server-side (`API-RENAME-SESSION`, `EVT-WS-RENAMED`); the browser client's handling of `renamed` is owed.
+- **Residuals that do not lower the bar:** whitespace-trim fix + MAXLEN backend guard (defects, Delivery slice row 2); MRU-PUT full-store-replace semantics **ratified — not a defect**; owed proof tier (Quality's bind list, incl. `OUT-` and 405); the session-rename delta is built server-side (`API-RENAME-SESSION`, `EVT-WS-RENAMED`); the browser client handles `renamed` (proven end to end).
