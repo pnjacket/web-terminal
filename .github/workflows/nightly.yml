@@ -1,0 +1,77 @@
+name: Nightly gate
+
+# Quality REQ-NIGHTLY-GATE: once a day, gate every release/* and
+# maintenance/* head that no earlier nightly run has covered. A manual run
+# re-gates one branch after a fix to a red run; it is never started merely
+# because a merge happened.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'  # daily at 03:00 UTC
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: release/* or maintenance/* branch to re-gate
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Pick heads to gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: read
+    outputs:
+      heads: ${{ steps.plan.outputs.heads }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -euo pipefail
+          heads='[]'
+          add() { heads=$(jq -c --arg b "$1" --arg s "$2" '. + [{branch: $b, sha: $s}]' <<<"$heads"); }
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            case "$BRANCH" in
+              release/*|maintenance/*) ;;
+              *) echo "::error::$BRANCH is not a release/* or maintenance/* branch"; exit 1 ;;
+            esac
+            add "$BRANCH" "$(gh api "repos/$REPO/branches/$BRANCH" --jq .commit.sha)"
+          else
+            while read -r b; do
+              [[ -n "$b" ]] || continue
+              sha=$(gh api "repos/$REPO/branches/$b" --jq .commit.sha)
+              covered=$(gh api "repos/$REPO/commits/$sha/statuses" --jq '[.[] | select(.context == "nightly-gate")] | length')
+              if [[ "$covered" == 0 ]]; then add "$b" "$sha"; else echo "skip $b @ $sha (already gated)"; fi
+            done < <(gh api --paginate "repos/$REPO/branches" --jq '.[].name | select(startswith("release/") or startswith("maintenance/"))')
+          fi
+          echo "heads=$heads" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq length <<<"$heads")" >> "$GITHUB_OUTPUT"
+          echo "gating: $heads"
+
+  gate:
+    name: Gate ${{ matrix.branch }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.heads) }}
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      statuses: write
+      issues: write
+    uses: ./.github/workflows/nightly-branch.yml
+    with:
+      branch: ${{ matrix.branch }}
+      sha: ${{ matrix.sha }}

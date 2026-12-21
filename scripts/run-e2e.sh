@@ -24,6 +24,11 @@ fi
 tag="web-terminal:e2e-$$"
 name="web-terminal-e2e-$$"
 cleanup() {
+  local rc=$?
+  if [[ $rc -ne 0 ]]; then
+    echo "--- server log (last 200 lines) ---"
+    docker logs --tail 200 "$name" 2>&1 || true
+  fi
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker rmi -f "$tag" >/dev/null 2>&1 || true
 }

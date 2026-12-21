@@ -515,6 +515,16 @@ bindings:
     asserted_by:
       - { path: backend/api/guard_internal_test.go, symbol: TestOutChanCapBudget, run: "go -C backend test ./api -tags dev -run '^TestOutChanCapBudget$'" }
 
+  REQ-E2E:
+    locators:
+      - { path: frontend/playwright.config.js } # E2E_BASE_URL required
+      - { path: scripts/run-e2e.sh } # throwaway container per run
+
+  REQ-NIGHTLY-GATE:
+    locators:
+      - { path: ".github/workflows/nightly.yml" } # schedule, manual re-run, uncovered-head planning
+      - { path: ".github/workflows/nightly-branch.yml" } # per-branch CI + CodeQL + E2E, status and nightly bug
+
   REQ-VENDOR-INTEGRITY:
     locators:
       - { path: frontend/vendor/checksums.txt }
