@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -36,6 +37,7 @@ func (h *handler) putPresets(w http.ResponseWriter, r *http.Request) {
 	store.RecentlyUsed = filtered
 
 	if err := h.presetManager.Save(store); err != nil {
+		log.Printf("preset store %s: preset persist failed: %v", h.presetManager.Path(), err)
 		http.Error(w, "failed to save presets", http.StatusInternalServerError)
 		return
 	}
@@ -49,6 +51,7 @@ func (h *handler) usePreset(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	// MarkUsed silently ignores non-existent IDs.
 	if err := h.presetManager.MarkUsed(id); err != nil {
+		log.Printf("preset store %s: preset persist failed: %v", h.presetManager.Path(), err)
 		http.Error(w, "failed to update recently used", http.StatusInternalServerError)
 		return
 	}
