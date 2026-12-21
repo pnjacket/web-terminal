@@ -134,6 +134,6 @@ tombstones:
   INV-SPLIT-CLAMP-15-85: { retired_in: b798f51, superseded_by: [INV-SPLIT-CLAMP] }
   INV-SESSION-NAME-MAXLEN-64: { retired_in: b798f51, superseded_by: [INV-SESSION-NAME-MAXLEN] }
   DEP-NPM-TOOLCHAIN: { retired_in: 2379522, superseded_by: [TOOL-NODE, TOOL-VITEST, TOOL-PLAYWRIGHT] }
-  REQ-SLICE-PLAN: { retired_in: feature/12-doc-alignment, superseded_by: [REQ-INTAKE] }
-  REQ-OVED-ORDER: { retired_in: feature/12-doc-alignment, superseded_by: [REQ-INTAKE] }
+  REQ-SLICE-PLAN: { retired_in: 4c6936a, superseded_by: [REQ-INTAKE] }
+  REQ-OVED-ORDER: { retired_in: 4c6936a, superseded_by: [REQ-INTAKE] }
 staleness: {}
