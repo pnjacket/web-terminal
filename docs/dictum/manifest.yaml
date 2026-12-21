@@ -5,14 +5,6 @@ packaging: per-concern
 authoring_granularity: fine
 authored_against: v1.2.0            # signed release tag of the Dictum standard this set was authored against
 
-# Reverse-authored from existing code (STANDARD Part 10f) — this is an as-built baseline whose
-# intent-level sections were interviewed/inferred, not specified up front.
-provenance:
-  authored: reverse-from-code
-  base_ref: c544a3c
-  base_ref_note: "working tree was DIRTY at excavation (uncommitted changes in frontend/js/terminal.js) — recorded as provenance smell"
-  by: doc-excavate
-
 traits:
   interface_kinds: [http, events, ui]   # chi HTTP routes; WS message envelope (typed events); 2-screen browser UI
   interactive_ui: true
@@ -65,8 +57,6 @@ concerns:
     in_scope: true
     current_rung: contract-grade
     target_rung: contract-grade
-    out_of_scope_subaspects:
-      - external-tracker-binding        # absent — no external tracker in use; work is tracked informally by owner
   security-and-privacy:
     in_scope: true
     current_rung: contract-grade
@@ -143,4 +133,7 @@ tombstones:
   INV-MRU-CAP-10: { retired_in: b798f51, superseded_by: [INV-MRU-CAP] }
   INV-SPLIT-CLAMP-15-85: { retired_in: b798f51, superseded_by: [INV-SPLIT-CLAMP] }
   INV-SESSION-NAME-MAXLEN-64: { retired_in: b798f51, superseded_by: [INV-SESSION-NAME-MAXLEN] }
+  DEP-NPM-TOOLCHAIN: { retired_in: 2379522, superseded_by: [TOOL-NODE, TOOL-VITEST, TOOL-PLAYWRIGHT] }
+  REQ-SLICE-PLAN: { retired_in: feature/12-doc-alignment, superseded_by: [REQ-INTAKE] }
+  REQ-OVED-ORDER: { retired_in: feature/12-doc-alignment, superseded_by: [REQ-INTAKE] }
 staleness: {}
