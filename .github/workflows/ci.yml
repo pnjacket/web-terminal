@@ -6,6 +6,15 @@ on:
   pull_request:
     branches: [main, "release/*", "maintenance/*"]
   workflow_call:
+    inputs:
+      ref:
+        description: Branch to gate (empty = the triggering ref)
+        type: string
+        default: ''
+      sha:
+        description: Exact commit of that branch to gate (empty = its head)
+        type: string
+        default: ''
 
 jobs:
   backend:
@@ -13,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || inputs.ref }}
 
       - uses: actions/setup-go@v5
         with:
@@ -32,6 +43,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || inputs.ref }}
 
       - uses: actions/setup-go@v5
         with:
@@ -50,6 +63,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || inputs.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -78,6 +93,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha || inputs.ref }}
 
       - name: Scan for vulnerabilities
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
