@@ -432,9 +432,59 @@ html, body {
 .status-bar-name {
   color: #e0e0e0;
   font-weight: 600;
-  white-space: nowrap;
+  flex: 0 0 auto;
+  max-width: 60%;
+  flex-wrap: nowrap;
+}
+
+.status-bar-info {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* While the rename field is open the bar grows to a second line holding the
+   full-width field and its error (CONTROL-RENAME); the terminal re-fits. */
+.status-bar.status-bar-editing {
+  height: auto;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  row-gap: 4px;
+}
+
+.status-bar-editing .status-bar-meta {
+  display: contents;
+}
+
+.status-bar-editing .status-bar-info {
+  flex: 1 1 0;
+}
+
+.status-bar-editing .status-bar-name {
+  order: 1;
+  flex: 1 0 100%;
+  max-width: none;
+  flex-wrap: wrap;
+  font-weight: normal;
+}
+
+.status-bar-editing .status-bar-name-sep {
+  display: none;
+}
+
+.status-bar .rename-input {
+  font-size: 13px;
 }
 
 .status-bar-sep {
@@ -781,7 +831,8 @@ html, body {
   /* Toggle button at bottom-right on mobile */
   .editor-toggle-btn {
     top: auto;
-    bottom: 40px;
+    /* clear the status bar, which grows while a rename field is open */
+    bottom: calc(var(--status-bar-height, 32px) + 8px);
   }
 
   /* Status bar: truncate on narrow screens */
@@ -856,7 +907,8 @@ html, body {
     padding: 4px 10px;
   }
 
-  .rename-input {
+  .rename-input,
+  .status-bar .rename-input {
     flex-basis: 100%;
     font-size: 16px; /* no iOS zoom on focus */
   }

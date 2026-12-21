@@ -1,6 +1,7 @@
 import { MAX_RECONNECT_ATTEMPTS, reconnectDelayMs, clampSplitPct } from '/js/policy.js';
-import { escapeHtml, formatRelative } from '/js/utils.js';
+import { formatRelative } from '/js/utils.js';
 import { TerminalAdapter } from '/js/terminal.js';
+import { mountRenameControl } from '/js/rename.js';
 
 // Extract session id from URL path: /session/:id
 const pathParts = window.location.pathname.split('/');
@@ -19,57 +20,123 @@ if (!sessionId) {
 
 const statusBar = document.getElementById('status-bar');
 
-function renderStatusBar(session) {
-  lastSession = session;
+// The status bar is built once and then updated in place, so an open rename
+// field (CONTROL-RENAME) survives every refresh and socket state change.
+let bar = null;
 
-  let statusDot;
+function statusHtml() {
   if (wsState === 'connected') {
-    statusDot = '<span class="dot dot-connected" title="Connected">&#9679;</span> connected';
-  } else if (wsState === 'reconnecting') {
-    statusDot = '<span class="dot dot-reconnecting" title="Reconnecting">&#9679;</span> reconnecting\u2026';
-  } else if (sessionDisplaced) {
-    statusDot = '<span class="dot dot-disconnected" title="Displaced">&#9679;</span> opened in another tab';
-  } else {
-    statusDot = '<span class="dot dot-disconnected" title="Disconnected">&#9679;</span> disconnected';
+    return '<span class="dot dot-connected" title="Connected">&#9679;</span> connected';
   }
-
-  const reconnectBtn = wsState === 'disconnected' && !sessionDisplaced
-    ? '<button class="btn btn-primary" id="status-reconnect-btn">Reconnect</button>'
-    : '';
-
-  statusBar.innerHTML = `
-    <div class="status-bar-meta">
-      <span class="status-bar-name">${escapeHtml(session.name)}</span>
-      <span class="status-bar-sep">|</span>
-      <span>created ${formatRelative(session.created_at)}</span>
-      <span class="status-bar-sep">|</span>
-      <span>last active ${formatRelative(session.last_active)}</span>
-      <span class="status-bar-sep">|</span>
-      <span>${statusDot}</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:6px">
-      ${reconnectBtn}
-      <button class="btn btn-danger" id="status-kill-btn">Kill</button>
-    </div>
-  `;
-
-  if (wsState === 'disconnected' && !sessionDisplaced) {
-    document.getElementById('status-reconnect-btn').addEventListener('click', () => {
-      location.reload();
-    });
+  if (wsState === 'reconnecting') {
+    return '<span class="dot dot-reconnecting" title="Reconnecting">&#9679;</span> reconnecting\u2026';
   }
+  if (sessionDisplaced) {
+    return '<span class="dot dot-disconnected" title="Displaced">&#9679;</span> opened in another tab';
+  }
+  return '<span class="dot dot-disconnected" title="Disconnected">&#9679;</span> disconnected';
+}
 
-  document.getElementById('status-kill-btn').addEventListener('click', async () => {
+function buildStatusBar(session) {
+  const meta = document.createElement('div');
+  meta.className = 'status-bar-meta';
+
+  const nameHost = document.createElement('div');
+  nameHost.className = 'status-bar-name';
+  const span = (cls, text) => {
+    const el = document.createElement('span');
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const created = span();
+  const active = span();
+  const status = span();
+  const info = document.createElement('div');
+  info.className = 'status-bar-info';
+  info.append(
+    span('status-bar-sep status-bar-name-sep', '|'), created,
+    span('status-bar-sep', '|'), active,
+    span('status-bar-sep', '|'), status,
+  );
+  meta.append(nameHost, info);
+
+  const actions = document.createElement('div');
+  actions.className = 'status-bar-actions';
+  const reconnectBtn = document.createElement('button');
+  reconnectBtn.className = 'btn btn-primary';
+  reconnectBtn.id = 'status-reconnect-btn';
+  reconnectBtn.textContent = 'Reconnect';
+  reconnectBtn.addEventListener('click', () => {
+    location.reload();
+  });
+  const killBtn = document.createElement('button');
+  killBtn.className = 'btn btn-danger';
+  killBtn.id = 'status-kill-btn';
+  killBtn.textContent = 'Kill';
+  killBtn.addEventListener('click', async () => {
     await fetch(`/api/sessions/${sessionId}`, { method: 'DELETE' });
     window.close();
     // Fallback: if tab wasn't opened by script, navigate home
     setTimeout(() => { window.location.href = '/'; }, 200);
   });
+  actions.append(killBtn);
+
+  statusBar.replaceChildren(meta, actions);
+
+  const rename = mountRenameControl({
+    host: nameHost,
+    sessionId,
+    name: session.name,
+    onRenamed: applySessionName,
+    onGone: endSession,
+    // The bar grows to a second line while the field is open; the terminal
+    // re-fits through its container's resize observer.
+    onLayoutChange: () => {
+      statusBar.classList.toggle('status-bar-editing', rename.isEditing());
+      document.body.style.setProperty('--status-bar-height', `${statusBar.offsetHeight}px`);
+    },
+  });
+
+  bar = { created, active, status, actions, reconnectBtn, rename };
+}
+
+function renderStatusBar(session) {
+  lastSession = session;
+  if (!bar) buildStatusBar(session);
+  bar.created.textContent = `created ${formatRelative(session.created_at)}`;
+  bar.active.textContent = `last active ${formatRelative(session.last_active)}`;
+  bar.status.innerHTML = statusHtml();
+  // The Reconnect button is in the bar only while disconnected (not displaced).
+  const wantReconnect = wsState === 'disconnected' && !sessionDisplaced;
+  if (wantReconnect && !bar.reconnectBtn.isConnected) {
+    bar.actions.prepend(bar.reconnectBtn);
+  } else if (!wantReconnect && bar.reconnectBtn.isConnected) {
+    bar.reconnectBtn.remove();
+  }
+}
+
+// applySessionName is the single place the page takes a new name: the list
+// read on every attach, the periodic refresh, a renamed frame and this page's
+// own rename. Whichever is applied last wins.
+function applySessionName(name) {
+  currentSessionName = name;
+  document.title = name;
+  if (bar) bar.rename.setExternalName(name);
 }
 
 function setWsState(state) {
   wsState = state;
   if (lastSession) renderStatusBar(lastSession);
+}
+
+// endSession shows the session-ended overlay and stops reconnecting.
+function endSession() {
+  if (sessionEnded) return;
+  sessionEnded = true;
+  document.getElementById('session-ended').style.display = 'flex';
+  adapter.dispose();
+  if (ws) ws.close();
 }
 
 async function loadStatus() {
@@ -79,9 +146,8 @@ async function loadStatus() {
       const sessions = await resp.json();
       const session = sessions.find(s => s.id === sessionId);
       if (session) {
-        currentSessionName = session.name;
-        document.title = session.name;
         renderStatusBar(session);
+        applySessionName(session.name);
       }
     }
   } catch {
@@ -136,6 +202,7 @@ let hasConnectedOnce = false;
 let replayDone = false;
 
 function connect() {
+  if (sessionEnded) return;
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   ws = new WebSocket(`${proto}//${window.location.host}/api/sessions/${sessionId}/ws`);
   // E2E-STANDARD hook: lets tests force a socket close to exercise reconnect.
@@ -152,6 +219,9 @@ function connect() {
     }
     hasConnectedOnce = true;
     replayDone = false;
+    // Re-read the name on every attach, after the socket is open, so a
+    // rename made while detached is not missed (SCREEN-SESSION name source).
+    loadStatus();
     // Resend current terminal size so the PTY matches after reconnect.
     if (lastSize) {
       ws.send(JSON.stringify({ type: 'resize', cols: lastSize.cols, rows: lastSize.rows }));
@@ -183,10 +253,10 @@ function connect() {
     } else if (msg.type === 'displaced') {
       sessionDisplaced = true;
       setWsState('disconnected');
+    } else if (msg.type === 'renamed') {
+      if (typeof msg.name === 'string') applySessionName(msg.name);
     } else if (msg.type === 'closed') {
-      sessionEnded = true;
-      document.getElementById('session-ended').style.display = 'flex';
-      adapter.dispose();
+      endSession();
     }
   };
 

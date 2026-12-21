@@ -111,6 +111,7 @@ bindings:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS } # writer goroutine: renamed frame from the control queue
       - { path: backend/session/model.go, symbol: Session.postRenamed }
+      - { path: frontend/js/session.js, symbol: applySessionName, role: consumer } # renamed frame handled in the socket's message handler
     asserted_by:
       - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedFrame, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedFrame$'" }
       - { path: backend/api/ws_rename_test.go, symbol: TestWSRenamedNotSentForSameName, run: "go -C backend test ./api -tags dev -run '^TestWSRenamedNotSentForSameName$'" }
@@ -119,6 +120,8 @@ bindings:
       - { path: backend/session/control_test.go, symbol: TestPostRenamedDiscardedOnDisplacement, run: "go -C backend test ./session -run '^TestPostRenamedDiscardedOnDisplacement$'" }
       - { path: backend/session/control_test.go, symbol: TestPostRenamedUnaffectedByFullOutput, run: "go -C backend test ./session -run '^TestPostRenamedUnaffectedByFullOutput$'" }
       - { path: backend/session/control_test.go, symbol: TestRenamePostsOnlyWhenChanged, run: "go -C backend test ./session -run '^TestRenamePostsOnlyWhenChanged$'" }
+      - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "EVT-WS-RENAMED: a rename elsewhere retitles the open page without a reload", run: "cd frontend && npx playwright test -g 'retitles the open page'" }
+      - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "EVT-WS-RENAMED: an open field keeps its typed text; Escape restores the latest name", run: "cd frontend && npx playwright test -g 'open field keeps its typed text'" }
 
   EVT-WS-RESIZE:
     locators:
@@ -309,7 +312,6 @@ bindings:
   INV-XSS-ESCAPE-HTML:
     locators:
       - { path: frontend/js/utils.js, symbol: escapeHtml }
-      - { path: frontend/js/session.js, symbol: renderStatusBar }
       - { path: frontend/js/rename.js, symbol: mountRenameControl }
     asserted_by:
       - { path: frontend/js/test/utils.test.js, symbol: "escapeHtml > neutralises XSS payload", run: "cd frontend && npx vitest run js/test/utils.test.js -t 'neutralises XSS payload'" }
@@ -347,6 +349,7 @@ bindings:
     asserted_by:
       - { path: frontend/js/test/notes-export.test.js, symbol: exportAll, run: "cd frontend && npx vitest run js/test/notes-export.test.js" }
       - { path: frontend/e2e/desktop/session.spec.js, symbol: "Export downloads notes-{sessionName}", run: "cd frontend && npx playwright test -g 'Export downloads'" }
+      - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "OUT-NOTES-EXPORT: an export after a rename uses the new name", run: "cd frontend && npx playwright test -g 'export after a rename'" }
 
   ROUTE-LANDING-PAGE:
     locators:
@@ -375,6 +378,10 @@ bindings:
       - { path: frontend/js/session.js }
       - { path: frontend/js/notes.js }
       - { path: frontend/js/presets.js }
+      - { path: frontend/js/rename.js, symbol: mountRenameControl } # shared CONTROL-RENAME
+    asserted_by:
+      - { path: frontend/js/test/rename.test.js, symbol: CONTROL-RENAME, run: "cd frontend && npx vitest run js/test/rename.test.js" }
+      - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "CONTROL-RENAME session page", run: "cd frontend && npx playwright test e2e/desktop/session-rename.spec.js" }
 
   SEC-STORE-PERM:
     locators:

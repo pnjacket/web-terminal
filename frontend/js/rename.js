@@ -104,9 +104,11 @@ export function mountRenameControl({
     button.hidden = true;
     input.hidden = false;
     setState('editing');
+    // Layout first: the host may restyle its parents for the open field, and
+    // focus should land once the field is in its final place.
+    onLayoutChange();
     input.focus();
     input.select();
-    onLayoutChange();
   }
 
   // close returns to idle. refocus moves focus to the pencil button (a save
