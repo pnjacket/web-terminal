@@ -96,7 +96,7 @@ Journeys (E2E traversal spec; narration `absent` per REQ-JOURNEY):
 
 - `JOURNEY-ATTACH-WORK` — list → create/reuse → connect → type → optionally preset-insert → note-draft → Send-to-terminal → kill. Primary path; realized desktop journey.
 - `JOURNEY-REATTACH` — reopen later / auto-reconnect / handle displacement; **reclaim = reload the page** (REQ-DISPLACED-RECLAIM — decision closes the old gap).
-- `JOURNEY-RENAME` — list → rename a session from its row → connect → see the new name as the tab title → rename again from the status bar → back to the list, which shows the latest name; with the session open in another tab, a rename from the list retitles that tab without a reload; a duplicate or empty name shows its error and the edit stays open; Escape cancels. Also driven on the phone viewport (`REQ-MOBILE-JOURNEY`).
+- `JOURNEY-RENAME` — list → rename a session from its row → connect → see the new name as the tab title → rename again from the status bar → back to the list, which shows the latest name; with the session open in another tab, a rename from the list retitles that tab without a reload; a duplicate or empty name shows its error and the edit stays open; Escape cancels. Also driven on the phone viewport (`REQ-MOBILE-JOURNEY`). **Proven**: `frontend/e2e/desktop/rename-journey.spec.js` and `frontend/e2e/mobile/rename-journey.spec.js` (390×844, by touch: tapping away saves) green against the compose artifact.
 - `JOURNEY-MOBILE-ATTACH` — secondary journey (Product `REQ-MOBILE-JOURNEY`): phone viewport → list → connect → observe output → minimal input. **Proven**: `frontend/e2e/mobile/journey.spec.js` (390×844 mobile project) green against the compose artifact.
 
 ## Acceptance criteria
@@ -106,6 +106,6 @@ Journeys (E2E traversal spec; narration `absent` per REQ-JOURNEY):
 - Both `SCREEN-*`: route, enabling condition, realizes-CAP, called `API-*`/`EVT-*`, state registers, full control list with default/empty-input behaviors ✓ (each control row observable; E2E-STANDARD battery is its operational twin).
 - Ambient register: server-pushed (connection) enumerated; presence/typing/unread + error frames given explicit `absent` dispositions (no silent omissions); client-local ambient (auto-refresh, replay-backfill) dispositioned ✓.
 - Overlays classified (modals/layer); modal integrity bar (REQ-MODAL-CONTRACT) **met**: `trapFocus` wired into all four overlays (landing modal, preset editor, preset popup, notes delete-confirm); unit (`trap-focus.test.js`) + e2e (12-Tab containment, Esc restore-to-opener) green ✓.
-- Journeys: 4 rows incl. mobile (`JOURNEY-RENAME` E2E owed); journey→E2E wiring **discharged** (mobile project in the battery) ✓.
+- Journeys: 4 rows incl. mobile (`JOURNEY-RENAME` proven, desktop + phone); journey→E2E wiring **discharged** (mobile project in the battery) ✓.
 - Component-reuse rule: `absent` library → in-product consistency rule held by screen specs ✓.
 - **Residuals:** keyboard-inertness defect slice, REQ-LANDING-ERROR (rides `PATTERN-ERROR` fix), mobile journey E2E row; `Verified` gated by Quality/Delivery E2E, not claimed.

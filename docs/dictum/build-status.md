@@ -14,7 +14,7 @@ The Verified-rung / implementation-status record owned by Delivery Process (`del
 | 4 | App hosting (static pages/assets, dev+prod) | headless | `CAP-APP-HOSTING` | ✅ | — | `routes_test.go` route assertions + e2e page loads against compose artifact |
 
 - **Built** ✅ — code exists (as-built baseline + slice-plan rows 1–7 landed this pass).
-- **Verified** — none claimed; the E2E precondition (`frontend/e2e/`, 20 specs green vs the compose artifact) is satisfied for slices 1–3; Delivery adjudicates the remaining manual release-smoke rung (release gate is ratified-manual — Delivery `REQ-RELEASE-GATE`).
+- **Verified** — none claimed; the E2E precondition (`frontend/e2e/`, 40 specs green vs the compose artifact) is satisfied for slices 1–3; Delivery adjudicates the remaining manual release-smoke rung (release gate is ratified-manual — Delivery `REQ-RELEASE-GATE`).
 
 ## Gate status (summary)
 
