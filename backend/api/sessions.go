@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -56,6 +57,7 @@ func (h *handler) createSession(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "session name already in use", http.StatusConflict)
 			return
 		}
+		log.Printf("session %q spawn failed: %v", name, err)
 		http.Error(w, "failed to create session", http.StatusInternalServerError)
 		return
 	}

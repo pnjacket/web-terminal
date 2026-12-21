@@ -19,7 +19,7 @@ UNPKG := https://unpkg.com
 test: test-backend test-frontend
 
 test-e2e:
-	cd frontend && npm run test:e2e
+	./scripts/run-e2e.sh
 
 test-backend:
 	go -C backend test -tags dev ./...

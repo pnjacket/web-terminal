@@ -9,11 +9,18 @@ bindings:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # POST /api/sessions
       - { path: backend/api/sessions.go, symbol: createSession }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSession201, run: "go -C backend test ./api -tags dev -run '^TestCreateSession201$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionBadJSON, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionBadJSON$'" }
+      - { path: backend/api/errors_test.go, symbol: TestErrorCreateSession500, run: "go -C backend test ./api -tags dev -run '^TestErrorCreateSession500$'" }
 
   API-GET-PRESETS:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/presets
       - { path: backend/api/presets.go, symbol: getPresets }
+    asserted_by:
+      - { path: backend/api/presets_test.go, symbol: TestGetPresetsEmpty, run: "go -C backend test ./api -tags dev -run '^TestGetPresetsEmpty$'" }
+      - { path: backend/api/presets_test.go, symbol: TestPutPresetsAndGet, run: "go -C backend test ./api -tags dev -run '^TestPutPresetsAndGet$'" }
 
   API-HEALTHZ:
     locators:
@@ -25,16 +32,26 @@ bindings:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # DELETE /api/sessions/{id}
       - { path: backend/api/sessions.go, symbol: killSession }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestKillSession204, run: "go -C backend test ./api -tags dev -run '^TestKillSession204$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestKillSessionNotFound, run: "go -C backend test ./api -tags dev -run '^TestKillSessionNotFound$'" }
 
   API-LIST-SESSIONS:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/sessions
       - { path: backend/api/sessions.go, symbol: listSessions }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestListSessionsEmpty, run: "go -C backend test ./api -tags dev -run '^TestListSessionsEmpty$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestListSessionsAfterCreate, run: "go -C backend test ./api -tags dev -run '^TestListSessionsAfterCreate$'" }
 
   API-PUT-PRESETS:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # PUT /api/presets
       - { path: backend/api/presets.go, symbol: putPresets }
+    asserted_by:
+      - { path: backend/api/presets_test.go, symbol: TestPutPresetsAndGet, run: "go -C backend test ./api -tags dev -run '^TestPutPresetsAndGet$'" }
+      - { path: backend/api/presets_test.go, symbol: TestPutPresetsBadJSON, run: "go -C backend test ./api -tags dev -run '^TestPutPresetsBadJSON$'" }
+      - { path: backend/api/errors_test.go, symbol: TestErrorPutPresets500, run: "go -C backend test ./api -tags dev -run '^TestErrorPutPresets500$'" }
 
   API-RENAME-SESSION:
     locators:
@@ -51,11 +68,16 @@ bindings:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # POST /api/presets/{id}/use
       - { path: backend/api/presets.go, symbol: usePreset }
+    asserted_by:
+      - { path: backend/api/presets_test.go, symbol: TestUsePreset, run: "go -C backend test ./api -tags dev -run '^TestUsePreset$'" }
+      - { path: backend/api/presets_test.go, symbol: TestUsePresetNonExistent, run: "go -C backend test ./api -tags dev -run '^TestUsePresetNonExistent$'" }
 
   API-WS-SESSION:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /api/sessions/{id}/ws
       - { path: backend/api/ws.go, symbol: handleWS }
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSEchoRoundTrip, run: "go -C backend test ./api -tags dev -run '^TestWSEchoRoundTrip$'" }
 
   CONFIG-PORT:
     locators:
@@ -65,6 +87,13 @@ bindings:
     locators:
       - { path: backend/main.go, symbol: main } # PRESET_FILE read, default "/data/presets.json"
       - { path: backend/preset/manager.go, symbol: NewManager } # drives load/save path
+
+  DEP-SUBST-MAP:
+    locators:
+      - { path: backend/session/manager.go, symbol: MockSpawnFn }
+      - { path: backend/session/manager.go, symbol: NewManagerWithSpawnFn }
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSEchoRoundTrip, run: "go -C backend test ./api -tags dev -run '^TestWSEchoRoundTrip$'" }
 
   ENTITY-NOTE-TAB:
     locators:
@@ -87,25 +116,98 @@ bindings:
       - { path: backend/session/manager.go, symbol: Manager.Create }
       - { path: backend/session/manager.go, symbol: SessionView }
 
+  ERR-BODY-INVALID:
+    locators:
+      - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/sessions.go, symbol: renameSession }
+      - { path: backend/api/presets.go, symbol: putPresets }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionBadJSON, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionBadJSON$'" }
+      - { path: backend/api/presets_test.go, symbol: TestPutPresetsBadJSON, run: "go -C backend test ./api -tags dev -run '^TestPutPresetsBadJSON$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionBadBody, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionBadBody$'" }
+
+  ERR-CREATE-FAILED:
+    locators:
+      - { path: backend/api/sessions.go, symbol: createSession }
+    asserted_by:
+      - { path: backend/api/errors_test.go, symbol: TestErrorCreateSession500, run: "go -C backend test ./api -tags dev -run '^TestErrorCreateSession500$'" }
+
+  ERR-METHOD-NOT-ALLOWED:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes }
+    asserted_by:
+      - { path: backend/api/errors_test.go, symbol: TestErrorMethodNotAllowed405, run: "go -C backend test ./api -tags dev -run '^TestErrorMethodNotAllowed405$'" }
+
+  ERR-NAME-CONFLICT:
+    locators:
+      - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/sessions.go, symbol: renameSession }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionConflict$'" }
+
+  ERR-NAME-INVALID:
+    locators:
+      - { path: backend/api/sessions.go, symbol: validSessionName }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionWhitespaceName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionWhitespaceName$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLen, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLen$'" }
+      - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLenCodePoints$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'" }
+
+  ERR-PRESET-SAVE-FAILED:
+    locators:
+      - { path: backend/api/presets.go, symbol: putPresets }
+    asserted_by:
+      - { path: backend/api/errors_test.go, symbol: TestErrorPutPresets500, run: "go -C backend test ./api -tags dev -run '^TestErrorPutPresets500$'" }
+
+  ERR-ROUTE-NOT-FOUND:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes }
+    asserted_by:
+      - { path: backend/api/errors_test.go, symbol: TestErrorRouteNotFound404, run: "go -C backend test ./api -tags dev -run '^TestErrorRouteNotFound404$'" }
+
+  ERR-SESSION-NOT-FOUND:
+    locators:
+      - { path: backend/api/sessions.go, symbol: renameSession }
+      - { path: backend/api/sessions.go, symbol: killSession }
+      - { path: backend/api/ws.go, symbol: handleWS }
+    asserted_by:
+      - { path: backend/api/sessions_test.go, symbol: TestKillSessionNotFound, run: "go -C backend test ./api -tags dev -run '^TestKillSessionNotFound$'" }
+      - { path: backend/api/ws_test.go, symbol: TestWSNotFound, run: "go -C backend test ./api -tags dev -run '^TestWSNotFound$'" }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionNotFound, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionNotFound$'" }
+
   EVT-WS-CLOSED:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS } # done-watcher
       - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(closed)
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSClosedOnSessionEnd, run: "go -C backend test ./api -tags dev -run '^TestWSClosedOnSessionEnd$'" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "EVT-WS-CLOSED: server-side kill raises the Session-ended layer", run: "cd frontend && npx playwright test -g 'server-side kill raises'" }
 
   EVT-WS-DISPLACED:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS } # kick-watcher
       - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(displaced)
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSClientDisplacement, run: "go -C backend test ./api -tags dev -run '^TestWSClientDisplacement$'" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "REQ-DISPLACED-RECLAIM: second client displaces the first, message-only", run: "cd frontend && npx playwright test -g 'second client displaces the first'" }
 
   EVT-WS-INPUT:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS }
       - { path: frontend/js/session.js, symbol: connect } # adapter.onData → input frame
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSEchoRoundTrip, run: "go -C backend test ./api -tags dev -run '^TestWSEchoRoundTrip$'" }
 
   EVT-WS-OUTPUT:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS } # scrollback replay + outChan pump
       - { path: frontend/js/session.js, symbol: connect } # ws.onmessage(output)
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSEchoRoundTrip, run: "go -C backend test ./api -tags dev -run '^TestWSEchoRoundTrip$'" }
+      - { path: backend/api/ws_test.go, symbol: TestWSScrollbackReplay, run: "go -C backend test ./api -tags dev -run '^TestWSScrollbackReplay$'" }
 
   EVT-WS-RENAMED:
     locators:
@@ -127,6 +229,8 @@ bindings:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS }
       - { path: frontend/js/session.js, symbol: connect } # adapter.onResize → resize frame
+    asserted_by:
+      - { path: backend/api/ws_test.go, symbol: TestWSResizeDoesNotPanic, run: "go -C backend test ./api -tags dev -run '^TestWSResizeDoesNotPanic$'" }
 
   INV-CLEARCLIENT-OWNERSHIP:
     locators:
@@ -173,6 +277,7 @@ bindings:
     locators:
       - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteCurrent }
       - { path: frontend/js/notes.js, symbol: NoteEditor._doDeleteReadonly }
+      - { path: frontend/js/notes.js, symbol: NoteEditor._load }
     asserted_by:
       - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteCurrent > creates a new tab when deleting the last tab", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new tab when deleting the last tab'" }
       - { path: frontend/js/test/notes.test.js, symbol: "NoteEditor._doDeleteReadonly > creates a new default tab when all tabs were readonly", run: "cd frontend && npx vitest run js/test/notes.test.js -t 'creates a new default tab when all tabs were readonly'" }
@@ -229,6 +334,7 @@ bindings:
       - { path: backend/session/model.go, symbol: scrollbackBuf.Write }
     asserted_by:
       - { path: backend/session/scrollback_test.go, symbol: TestScrollbackTruncation, run: "go -C backend test ./session -run '^TestScrollbackTruncation$'" }
+      - { path: backend/session/guard_internal_test.go, symbol: TestMaxScrollbackBudget, run: "go -C backend test ./session -run '^TestMaxScrollbackBudget$'" }
 
   INV-SESSION-AUTOCLEAN-ON-EXIT:
     locators:
@@ -248,6 +354,8 @@ bindings:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameMaxLenCodePoints$'", arm: code-points }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
       - { path: backend/api/rename_test.go, symbol: TestRenameSessionMaxLenCodePoints, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionMaxLenCodePoints$'", arm: rename }
+      - { path: frontend/js/test/policy.test.js, symbol: "INV-SESSION-NAME-MAXLEN / -REQUIRED / -TRIM (client check) > counts code points, not UTF-16 units or bytes", run: "cd frontend && npx vitest run js/test/policy.test.js -t 'counts code points'", arm: client }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'" }
 
   INV-SESSION-NAME-REQUIRED:
     locators:
@@ -258,6 +366,7 @@ bindings:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionEmptyName, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionEmptyName$'" }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
       - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'", arm: rename }
+      - { path: frontend/js/test/policy.test.js, symbol: "INV-SESSION-NAME-MAXLEN / -REQUIRED / -TRIM (client check) > rejects empty and whitespace-only names as required", run: "cd frontend && npx vitest run js/test/policy.test.js -t 'rejects empty and whitespace-only'", arm: client }
 
   INV-SESSION-NAME-TRIM:
     locators:
@@ -269,6 +378,8 @@ bindings:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionNameTrimmed, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionNameTrimmed$'" }
       - { path: backend/api/guard_internal_test.go, symbol: TestValidSessionName, run: "go -C backend test ./api -tags dev -run '^TestValidSessionName$'" }
       - { path: backend/api/rename_test.go, symbol: TestRenameSessionInvalidName, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionInvalidName$'", arm: rename }
+      - { path: frontend/js/test/policy.test.js, symbol: "INV-SESSION-NAME-MAXLEN / -REQUIRED / -TRIM (client check) > measures the length after trimming", run: "cd frontend && npx vitest run js/test/policy.test.js -t 'measures the length after trimming'", arm: client }
+      - { path: backend/api/rename_test.go, symbol: TestRenameSession200, run: "go -C backend test ./api -tags dev -run '^TestRenameSession200$'" }
 
   INV-SESSION-NAME-UNIQUE:
     locators:
@@ -279,6 +390,7 @@ bindings:
       - { path: backend/api/sessions_test.go, symbol: TestCreateSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestCreateSessionConflict$'" }
       - { path: backend/session/rename_test.go, symbol: TestRenameConcurrentOneWins, run: "go -C backend test ./session -run '^TestRenameConcurrentOneWins$'", arm: rename }
       - { path: backend/api/rename_test.go, symbol: TestRenameSessionConflict, run: "go -C backend test ./api -tags dev -run '^TestRenameSessionConflict$'", arm: rename }
+      - { path: backend/session/rename_test.go, symbol: TestRenameConflict, run: "go -C backend test ./session -run '^TestRenameConflict$'" }
 
   INV-SESSION-RENAME-PRESERVES:
     locators:
@@ -320,28 +432,55 @@ bindings:
   LIB-NOTE-EDITOR:
     locators:
       - { path: frontend/js/notes.js, symbol: NoteEditor }
+    asserted_by:
+      - { path: frontend/js/test/notes.test.js, symbol: NoteEditor, run: "cd frontend && npx vitest run js/test/notes.test.js -t 'NoteEditor'" }
 
   LIB-PRESET-MANAGER:
     locators:
       - { path: backend/preset/manager.go, symbol: Manager }
+    asserted_by:
+      - { path: backend/preset/manager_test.go, symbol: TestSaveAndReload, run: "go -C backend test ./preset -run '^TestSaveAndReload$'" }
+      - { path: backend/preset/manager_test.go, symbol: TestMarkUsedMRUOrder, run: "go -C backend test ./preset -run '^TestMarkUsedMRUOrder$'" }
 
   LIB-PRESET-UI:
     locators:
       - { path: frontend/js/presets.js, symbol: PresetPopup }
       - { path: frontend/js/presets.js, symbol: PresetEditor }
+    asserted_by:
+      - { path: frontend/js/test/presets.test.js, symbol: PresetPopup, run: "cd frontend && npx vitest run js/test/presets.test.js -t 'PresetPopup'" }
+      - { path: frontend/js/test/presets.test.js, symbol: "PresetEditor (CM-stubbed)", run: "cd frontend && npx vitest run js/test/presets.test.js -t 'PresetEditor'" }
 
   LIB-SESSION-MANAGER:
     locators:
       - { path: backend/session/manager.go, symbol: Manager }
+    asserted_by:
+      - { path: backend/session/manager_test.go, symbol: TestCreateAndGet, run: "go -C backend test ./session -run '^TestCreateAndGet$'" }
+      - { path: backend/session/manager_test.go, symbol: TestList, run: "go -C backend test ./session -run '^TestList$'" }
+      - { path: backend/session/manager_test.go, symbol: TestKill, run: "go -C backend test ./session -run '^TestKill$'" }
+      - { path: backend/session/manager_test.go, symbol: TestKillNotFound, run: "go -C backend test ./session -run '^TestKillNotFound$'" }
+      - { path: backend/session/manager_test.go, symbol: TestGetNotFound, run: "go -C backend test ./session -run '^TestGetNotFound$'" }
+      - { path: backend/session/rename_test.go, symbol: TestRenameChangesName, run: "go -C backend test ./session -run '^TestRenameChangesName$'" }
+      - { path: backend/session/rename_test.go, symbol: TestRenameSameNameIsNoOp, run: "go -C backend test ./session -run '^TestRenameSameNameIsNoOp$'" }
+      - { path: backend/session/rename_test.go, symbol: TestRenameNotFound, run: "go -C backend test ./session -run '^TestRenameNotFound$'" }
+      - { path: backend/session/rename_test.go, symbol: TestRenameFreesOldName, run: "go -C backend test ./session -run '^TestRenameFreesOldName$'" }
 
   LIB-TERMINAL-ADAPTER:
     locators:
       - { path: frontend/js/terminal.js, symbol: TerminalAdapter }
+    asserted_by:
+      - { path: frontend/js/test/terminal.test.js, symbol: TerminalAdapter, run: "cd frontend && npx vitest run js/test/terminal.test.js -t 'TerminalAdapter'" }
 
   LIB-UTILS:
     locators:
       - { path: frontend/js/utils.js, symbol: escapeHtml }
       - { path: frontend/js/utils.js, symbol: formatRelative }
+    asserted_by:
+      - { path: frontend/js/test/utils.test.js, symbol: escapeHtml, run: "cd frontend && npx vitest run js/test/utils.test.js -t 'escapeHtml'" }
+      - { path: frontend/js/test/utils.test.js, symbol: formatRelative, run: "cd frontend && npx vitest run js/test/utils.test.js -t 'formatRelative'" }
+
+  LOG-RETENTION:
+    locators:
+      - { path: docker-compose.yml } # logging: json-file, max-size 5m, max-file 3
 
   OUT-NOTES-EXPORT:
     locators:
@@ -351,13 +490,57 @@ bindings:
       - { path: frontend/e2e/desktop/session.spec.js, symbol: "Export downloads notes-{sessionName}", run: "cd frontend && npx playwright test -g 'Export downloads'" }
       - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "OUT-NOTES-EXPORT: an export after a rename uses the new name", run: "cd frontend && npx playwright test -g 'export after a rename'" }
 
+  PATTERN-ERROR:
+    locators:
+      - { path: frontend/js/landing.js, symbol: loadSessions } # load-error banner
+      - { path: frontend/js/presets.js, symbol: PresetEditor._showSaveError }
+    asserted_by:
+      - { path: frontend/e2e/desktop/landing.spec.js, symbol: "STATE-LANDING: fetch failure shows a recoverable error with working Retry", run: "cd frontend && npx playwright test -g 'fetch failure shows a recoverable error'" }
+
+  PATTERN-FACADE-GLOBALS:
+    locators:
+      - { path: frontend/js/session.js } # publishes getSessionName / focusTerminal / pasteToTerminal
+      - { path: frontend/js/notes.js, symbol: NoteEditor } # consumer
+
+  POLL-INTERVALS:
+    locators:
+      - { path: frontend/js/landing.js } # 5 s list refresh
+      - { path: frontend/js/session.js } # 5 s status refresh
+      - { path: frontend/js/notes.js, symbol: NoteEditor._debouncedSave }
+      - { path: backend/api/ws.go } # pingInterval / pongWait
+
+  REQ-BUDGET-OUTCHAN:
+    locators:
+      - { path: backend/api/ws.go, symbol: outChanCap }
+    asserted_by:
+      - { path: backend/api/guard_internal_test.go, symbol: TestOutChanCapBudget, run: "go -C backend test ./api -tags dev -run '^TestOutChanCapBudget$'" }
+
+  REQ-E2E:
+    locators:
+      - { path: frontend/playwright.config.js } # E2E_BASE_URL required
+      - { path: scripts/run-e2e.sh } # throwaway container per run
+
+  REQ-NIGHTLY-GATE:
+    locators:
+      - { path: ".github/workflows/nightly.yml" } # schedule, manual re-run, uncovered-head planning
+      - { path: ".github/workflows/nightly-branch.yml" } # per-branch CI + CodeQL + E2E, status and nightly bug
+
+  REQ-VENDOR-INTEGRITY:
+    locators:
+      - { path: frontend/vendor/checksums.txt }
+      - { path: Makefile } # verify-vendor target and version pins
+
   ROUTE-LANDING-PAGE:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET / (serves index.html bytes directly)
+    asserted_by:
+      - { path: backend/api/routes_test.go, symbol: TestRouteLanding, run: "go -C backend test ./api -tags dev -run '^TestRouteLanding$'" }
 
   ROUTE-SESSION-PAGE:
     locators:
       - { path: backend/api/routes.go, symbol: RegisterRoutes } # GET /session/{id}
+    asserted_by:
+      - { path: backend/api/routes_test.go, symbol: TestRouteSessionPage, run: "go -C backend test ./api -tags dev -run '^TestRouteSessionPage$'" }
 
   ROUTE-STATIC-ASSETS:
     locators:
@@ -371,6 +554,13 @@ bindings:
     asserted_by:
       - { path: frontend/js/test/rename.test.js, symbol: CONTROL-RENAME, run: "cd frontend && npx vitest run js/test/rename.test.js" }
       - { path: frontend/e2e/desktop/landing-rename.spec.js, symbol: "CONTROL-RENAME landing", run: "cd frontend && npx playwright test e2e/desktop/landing-rename.spec.js" }
+      - { path: frontend/js/test/trap-focus.test.js, symbol: "trapFocus (REQ-MODAL-CONTRACT keyboard inertness)", run: "cd frontend && npx vitest run js/test/trap-focus.test.js" } # modal contract (UX REQ-MODAL-CONTRACT)
+      - { path: frontend/e2e/desktop/landing.spec.js, symbol: "REQ-MODAL-CONTRACT: keyboard focus stays trapped in the modal", run: "cd frontend && npx playwright test -g 'keyboard focus stays trapped'" }
+      - { path: frontend/e2e/desktop/landing.spec.js, symbol: "REQ-MODAL-CONTRACT: Esc closes the modal and restores focus", run: "cd frontend && npx playwright test -g 'Esc closes the modal and restores focus'" }
+      - { path: frontend/e2e/desktop/landing.spec.js, symbol: "SCREEN-LANDING control battery", run: "cd frontend && npx playwright test e2e/desktop/landing.spec.js" }
+      - { path: frontend/e2e/mobile/journey.spec.js, symbol: "mobile journey: create, connect, observe output, send minimal input", run: "cd frontend && npx playwright test -g 'mobile journey'" }
+      - { path: frontend/e2e/desktop/rename-journey.spec.js, symbol: "JOURNEY-RENAME: desktop", run: "cd frontend && npx playwright test -g 'JOURNEY-RENAME: desktop'" }
+      - { path: frontend/e2e/mobile/rename-journey.spec.js, symbol: "JOURNEY-RENAME: phone", run: "cd frontend && npx playwright test -g 'JOURNEY-RENAME: phone'" }
 
   SCREEN-SESSION:
     locators:
@@ -382,12 +572,77 @@ bindings:
     asserted_by:
       - { path: frontend/js/test/rename.test.js, symbol: CONTROL-RENAME, run: "cd frontend && npx vitest run js/test/rename.test.js" }
       - { path: frontend/e2e/desktop/session-rename.spec.js, symbol: "CONTROL-RENAME session page", run: "cd frontend && npx playwright test e2e/desktop/session-rename.spec.js" }
+      - { path: frontend/e2e/desktop/session.spec.js, symbol: "SCREEN-SESSION control battery", run: "cd frontend && npx playwright test e2e/desktop/session.spec.js" }
+      - { path: frontend/e2e/mobile/journey.spec.js, symbol: "mobile journey: create, connect, observe output, send minimal input", run: "cd frontend && npx playwright test -g 'mobile journey'" }
+      - { path: frontend/e2e/desktop/rename-journey.spec.js, symbol: "JOURNEY-RENAME: desktop", run: "cd frontend && npx playwright test -g 'JOURNEY-RENAME: desktop'" }
+      - { path: frontend/e2e/mobile/rename-journey.spec.js, symbol: "JOURNEY-RENAME: phone", run: "cd frontend && npx playwright test -g 'JOURNEY-RENAME: phone'" }
+
+  SEC-BIND-HOST:
+    locators:
+      - { path: backend/main.go, symbol: main } # listen address has no host part
+      - { path: docker-compose.yml } # ports: 8080 on all interfaces
+
+  SEC-CLIENT-XSS:
+    locators:
+      - { path: frontend/js/utils.js, symbol: escapeHtml }
+      - { path: frontend/js/rename.js, symbol: mountRenameControl }
+    asserted_by:
+      - { path: frontend/js/test/utils.test.js, symbol: "escapeHtml > neutralises XSS payload", run: "cd frontend && npx vitest run js/test/utils.test.js -t 'neutralises XSS payload'" }
+      - { path: frontend/js/test/rename.test.js, symbol: "CONTROL-RENAME idle > renders the name as text, never markup (INV-XSS-ESCAPE-HTML)", run: "cd frontend && npx vitest run js/test/rename.test.js -t 'renders the name as text'" }
+
+  SEC-EXEC-SCOPE:
+    locators:
+      - { path: Dockerfile } # no USER directive
+      - { path: docker-compose.yml } # no cap_drop
+
+  SEC-GOSEC-EXCLUDES:
+    locators:
+      - { path: backend/.golangci.yml } # gosec excludes G204/G304/G706; tests exempt
+
+  SEC-SCANNING:
+    locators:
+      - { path: ".github/workflows/ci.yml" } # govulncheck, golangci-lint, npm audit, Trivy
+
+  SEC-SECRETS-NONE:
+    locators:
+      - { path: backend/main.go, symbol: main } # only PORT and PRESET_FILE are read
 
   SEC-STORE-PERM:
     locators:
       - { path: backend/preset/manager.go, symbol: Manager.writeAtomic } # os.WriteFile 0600
     asserted_by:
       - { path: backend/preset/perm_test.go, symbol: TestSavedFileMode0600, run: "go -C backend test ./preset -run '^TestSavedFileMode0600$'" }
+
+  SEC-WS-ORIGIN:
+    locators:
+      - { path: backend/api/ws.go, symbol: upgrader } # CheckOrigin accepts every origin
+
+  TELEMETRY-APP-LOG:
+    locators:
+      - { path: backend/api/ws.go, symbol: handleWS }
+      - { path: backend/session/pty.go, symbol: readLoop }
+      - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/presets.go, symbol: putPresets }
+      - { path: backend/api/presets.go, symbol: usePreset }
+    asserted_by:
+      - { path: backend/api/applog_test.go, symbol: TestLogSpawnFailed, run: "go -C backend test ./api -tags dev -run '^TestLogSpawnFailed$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogPresetPersistFailedOnPut, run: "go -C backend test ./api -tags dev -run '^TestLogPresetPersistFailedOnPut$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogPresetPersistFailedOnUse, run: "go -C backend test ./api -tags dev -run '^TestLogPresetPersistFailedOnUse$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogWSUpgradeError, run: "go -C backend test ./api -tags dev -run '^TestLogWSUpgradeError$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogWSClientAttachDisplaceDetach, run: "go -C backend test ./api -tags dev -run '^TestLogWSClientAttachDisplaceDetach$'" }
+      - { path: backend/api/pump_internal_test.go, symbol: TestPumpLogsWriteError, run: "go -C backend test ./api -tags dev -run '^TestPumpLogsWriteError$'" }
+      - { path: backend/session/applog_internal_test.go, symbol: TestReadLoopLogsReadError, run: "go -C backend test ./session -run '^TestReadLoopLogsReadError$'" }
+
+  TELEMETRY-HEALTH:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # /healthz
+      - { path: docker-compose.yml } # healthcheck
+    asserted_by:
+      - { path: backend/api/routes_test.go, symbol: TestHealthz200, run: "go -C backend test ./api -tags dev -run '^TestHealthz200$'" }
+
+  TELEMETRY-HTTP-ACCESS:
+    locators:
+      - { path: backend/api/routes.go, symbol: RegisterRoutes } # chi Logger + Recoverer middleware
 
 coverage:
   fully_bound: [API, ENTITY, INV, LIB, OUT, ROUTE, SCREEN]
