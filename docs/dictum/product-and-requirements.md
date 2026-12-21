@@ -55,7 +55,7 @@ Consumed downstream: `CAP-SESSION-MGMT`, `CAP-PRESET-MGMT`, `CAP-NOTES`, `CAP-AP
 | Decision | Rationale |
 |---|---|
 | Single-operator, trusted-network product (not multi-tenant) | Cuts the entire authN/authZ/tenant surface; the operator is the user. Recorded as security policy (Security & Privacy). |
-| Workflow aids (notes, presets) live beside the terminal, not in external tools | The per-session context is the organizing unit of the tool. Rationale owner-ratified. |
+| Workflow aids (notes, presets) live beside the terminal, not in external tools | The per-session context is the organizing unit of the tool. |
 
 ## Contracts
 

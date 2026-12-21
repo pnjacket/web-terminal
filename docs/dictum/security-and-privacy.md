@@ -16,7 +16,7 @@ version: 0.4.0
 
 ## Purpose & Scope
 
-web-terminal executes `bash --login` on the host for whoever reaches it. Security here is therefore about the **one boundary that exists** — the network deployment perimeter — and asserting the negatives that make this safe-ish by design. It owns `SEC-*` assertions and the `POLICY-*` items scoped here; deep auth/authz/encryption sub-aspects are scoped out (below).
+web-terminal executes `bash --login` on the host for whoever reaches it. Security here is therefore about the **one boundary that exists** — the network deployment perimeter — and asserting the negatives that make this safe-ish by design. It owns the `SEC-*` assertions (`POLICY-*` items belong to Governance); deep auth/authz/encryption sub-aspects are scoped out (below).
 
 ## Non-goals / Out-of-scope
 

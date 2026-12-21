@@ -16,7 +16,7 @@ version: 0.4.0
 
 ## Purpose & Scope
 
-Single-user tool; the only performance-relevant facts are **coded caps** (scrollback 1 MiB, per-client output queue 256 messages, reconnect backoff, poll intervals) that bound memory and behavior. These *are* the resource budgets. `bottleneck-analysis` is scoped out (`[FUTURE-SCOPE]`); the one real hot spot (a slow client and drop-on-full) is noted in `POLL-INTERVALS` and the budget rows for the partition record only. No targets, no scaling model.
+Single-user tool; the only performance-relevant facts are **coded caps** (scrollback 1 MiB, per-client output queue 256 messages, reconnect backoff, poll intervals) that bound memory and behavior. These *are* the resource budgets. `bottleneck-analysis` is absent (scoped out); the one real hot spot (a slow client and drop-on-full) is recorded in `ADR-0004` and the budget rows. No targets, no scaling model.
 
 ## Non-goals / Out-of-scope
 

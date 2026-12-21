@@ -29,7 +29,7 @@ Owns the branch → release → image flow, the merge and release gates (fidelit
   - `maintenance/vN` — minor and patch releases of a released major version N, cut from `main` at the `vN.0.0` tag when that version is released.
   - `main` — released state only. A release or maintenance branch reaches it by a pull request the operator merges.
   - Feature and bug branches — one per feature or bug, cut from its target branch (a `release/*` or `maintenance/*` branch); a feature's slices are branches cut from the feature branch and merged back into it. One pull request per feature or bug, into the target branch.
-- **REQ-VERSIONING** — semver tags `vMAJOR.MINOR.PATCH`. A `release/vN` line ships as `vN.0.0`; its `maintenance/vN` line ships `vN.MINOR.PATCH`. Promotion to a new major version is the operator's call. The `v0.0.x` tags are the pre-branching line and stay as they are.
+- **REQ-VERSIONING** — semver tags `vMAJOR.MINOR.PATCH`. A `release/vN` line ships as `vN.0.0`; its `maintenance/vN` line ships `vN.MINOR.PATCH`. Promotion to a new major version is the operator's call. Existing `v0.0.x` tags stay as they are (REQ-TAG-IMMUTABLE).
 - **REQ-TAG** — a tag is cut on `main`, after the operator merges the release or maintenance branch into it; never on a release, maintenance, feature or bug branch.
 - **REQ-TAG-IMMUTABLE** — tags are never deleted, reused or moved. A tag whose release run fails (gate red, build error) never publishes: fix forward on the release line, merge to `main` again, cut the next tag.
 - **REQ-NO-ROLLBACK** — no rollback procedure: a bad published image is remediated fix-forward at the next tag, not by redeploying an earlier one. An accepted operational posture at single-owner, self-hosted scale.
@@ -95,9 +95,9 @@ Delivery's contracts are prose-shaped records (Part 4's shape-adaptive Contracts
   - **Reconciliation:** repo wins; an issue edit that disagrees with the doc set is a convenience, not a source.
   - **Item roles:** *demand* (a feature request; ingested through `doc-feature`), *triage* (a reported bug not yet reproduced; no repo write), *execution* (an issue whose slices reference contract-grade IDs).
   - **Gates:** *build* — no slice is built until it references a contract-grade ID; *write* — a reported bug earns its first repo write only once reproduced and adjudicated (a code defect leaves the contract untouched and clears its capability's `Verified`).
-  - **Boundary:** the repo never stores an issue or pull-request number or link; the contract ID is the only join. Commit messages and pull requests name their issue.
+  - **Boundary:** the doc set and the binding map never store an issue or pull-request number or link; the contract ID is the only join. Commit messages and pull requests name their issue.
 
-*(`ENV-*` and `CONFIG-*` are owned by Operations and referenced here.)*
+*(`ENV-*` is owned by Operations and referenced here.)*
 
 ## Acceptance criteria
 

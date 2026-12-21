@@ -48,7 +48,7 @@ Covers the four domain entities (server-side Session, Preset, the persisted Pres
 
 ## Examples / Worked scenarios
 
-*MRU after use:* presets = [A,B,C]; `POST /api/presets/B/use` → `recentlyUsed: ["B"]`; use C, then B → `["B","C"]`; 11 distinct uses keep exactly the 10 most recent; deleting preset B server-side drops it from `recentlyUsed` on the next MarkUsed and on every `PUT`.
+*MRU after use:* presets = [A,B,C]; `POST /api/presets/B/use` → `recentlyUsed: ["B"]`; use C, then B → `["B","C"]`; 11 distinct uses keep exactly the 10 most recent; deleting preset B server-side drops it from `recentlyUsed` on the next mark-used and on every `PUT`.
 
 ## Design Decisions
 

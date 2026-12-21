@@ -45,7 +45,7 @@ Every externally-observable interface of web-terminal. Same-origin HTTP JSON API
 
 ## Examples / Worked scenarios
 
-*Terminal keystroke → output:* user types `ls` → adapter `onData` → `{type:"input", data:"<base64 l>"}` → server base64-decodes, writes to PTY → bash output bytes appended to scrollback → framed as `{type:"output", data:"<base64>"}` → adapter writes into xterm.
+*Terminal keystroke → output:* user types `ls` → the adapter's input subscription → `{type:"input", data:"<base64 l>"}` → server base64-decodes, writes to PTY → bash output bytes appended to scrollback → framed as `{type:"output", data:"<base64>"}` → adapter writes into xterm.
 *Rename while attached:* session `a1…` is open in a tab; from the landing page `PATCH /api/sessions/a1… {name:" deploy-v2 "}` → name trimmed to `deploy-v2`, unique → 200 with the updated Session → the attached tab receives `{type:"renamed", name:"deploy-v2"}` and retitles itself; the landing row that sent the rename shows the new name from the 200 response at once (other open landing pages pick it up on their next refresh). A second `PATCH` with the same name → 200, nothing changes, no message is sent.
 *Connect flow:* `GET /api/sessions` list → `POST /api/sessions {name}` (201 + Session) → open `WS /api/sessions/{id}/ws` → receive `output` replay + pump → `GET /session/{id}` already loaded the page; adapter attaches.
 
@@ -101,8 +101,8 @@ Error catalog (`ERR-###`, server-side half of `PATTERN-ERROR`; plain-text body =
 | `ERR-KILL-FAILED` | 500 `failed to kill session` | kill | no automated proof; **accept** (rare path: kill fails only if the PTY fd is already dead; pattern-uniform) |
 | `ERR-PRESET-SAVE-FAILED` | 500 `failed to save presets` | PUT | HTTP integration with a fault-injected unwritable preset path ✓ |
 | `ERR-MARK-USED-FAILED` | 500 `failed to update recently used` | use | no automated proof; **accept** (same write path as `ERR-PRESET-SAVE-FAILED`, proven there) |
-| `ERR-ROUTE-NOT-FOUND` | 404 `404 page not found` (chi default — plain text, **no framework HTML leak**) | chi NotFound | HTTP integration asserting status + plain text (no HTML) ✓ |
-| `ERR-METHOD-NOT-ALLOWED` | 405 *(chi default plain text)* | chi MethodNotAllowed | HTTP integration: DELETE/PUT on routes without those methods ✓ |
+| `ERR-ROUTE-NOT-FOUND` | 404 `404 page not found` (chi default — plain text, **no framework HTML leak**) | chi's not-found handler | HTTP integration asserting status + plain text (no HTML) ✓ |
+| `ERR-METHOD-NOT-ALLOWED` | 405 *(chi default plain text)* | chi's method-not-allowed handler | HTTP integration: DELETE/PUT on routes without those methods ✓ |
 
 The client-side total rule, including the visible landing error banner on a failed read, lives in `PATTERN-ERROR` (Architecture — owned once, referenced here). Empty-after-trim and over-long names share one 400 message, `ERR-NAME-INVALID`, because one name check guards both.
 

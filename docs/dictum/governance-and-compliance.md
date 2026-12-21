@@ -36,7 +36,7 @@ All **absent** (no such subject — not regulated, single operator): `compliance
 ## Dependencies & Cross-references
 
 - `POLICY-OUTBOUND-LICENSE` / `POLICY-SOURCE-PROVENANCE` / `POLICY-DETECTION-PASS` consume the `DEP-*` register (Integrations) and the build's pinned vendor versions.
-- gosec/lint exclusions (Security `SEC-SCANNING`) are technical, not IP, but are governance-relevant deviations recorded in Quality.
+- gosec/lint exclusions (Security `SEC-SCANNING`) are technical, not IP, but are governance-relevant deviations recorded in Security (`SEC-GOSEC-EXCLUDES`).
 - Manifest trait `code_authorship: model-authored` scales everything here.
 
 ## Examples / Worked scenarios
@@ -55,7 +55,7 @@ All **absent** (no such subject — not regulated, single operator): `compliance
 - `POLICY-OUTBOUND-LICENSE` — product source licensed MIT; all 8 declared third parties permissive → redistribution-compatible. `LICENSE`, `NOTICE`.
 - `POLICY-SOURCE-PROVENANCE` — required in-code `SOURCE: <origin> <license>` attestation convention for adapted external source. **Register: empty** (no non-trivial vendored or adapted units, per `DETECTION-PASS-RUN`); the convention binds future copies; each declared dep license vs the MIT stance = compatible (no defect among declared deps).
 - `POLICY-DETECTION-PASS` / `DETECTION-PASS-RUN` — best-effort undeclared-source detection obligation and its result: 0 indicators, manifests consistent 8/8, **stated limit: no corpus-verbatim matching available; unattributed regurgitation could evade; never "cleared."** Re-run triggers in REQ-DETECTION.
-- `POLICY-VENDOR-DECLARED` — 8 vendored components declared (origin and license) in `NOTICE` and pinned: xterm 5.5.0 (MIT), xterm-addon-fit 0.10.0 (MIT), xterm-addon-web-links 0.11.0 (MIT), CodeMirror-6 bundle (MIT), creack/pty v1.1.21 (MIT), go-chi/chi v5.1.0 (MIT), google/uuid v1.6.0 (BSD-3), gorilla/websocket v1.5.3 (BSD-2). Ties to `DEP-*` (Integrations).
+- `POLICY-VENDOR-DECLARED` — 8 vendored components declared (origin and license) in `NOTICE` and pinned: @xterm/xterm 5.5.0 (MIT), @xterm/addon-fit 0.10.0 (MIT), @xterm/addon-web-links 0.11.0 (MIT), CodeMirror-6 bundle (MIT), creack/pty v1.1.21 (MIT), go-chi/chi v5.3.0 (MIT), google/uuid v1.6.0 (BSD-3), gorilla/websocket v1.5.3 (BSD-2). Ties to `DEP-*` (Integrations).
 
 ## Acceptance criteria
 

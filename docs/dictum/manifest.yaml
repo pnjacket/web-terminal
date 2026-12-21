@@ -13,10 +13,10 @@ traits:
   third_party_deps: true
   perf_scale_needs: true                # coded caps (scrollback, drop-on-full, backoff) → Performance in-scope
   multi_locale: false
-  commercial: false                     # confirmed at interview (no Business & Legal)
-  regulated: false                      # confirmed at interview
+  commercial: false                     # (no Business & Legal)
+  regulated: false
   security_risk: [network]              # unauthenticated shell execution surface, trusted-network policy
-  code_authorship: model-authored       # interview-confirmed → Governance source-provenance detection pass owed
+  code_authorship: model-authored       # → Governance source-provenance detection pass (POLICY-DETECTION-PASS)
 
 concerns:
   product-and-requirements:
@@ -31,7 +31,7 @@ concerns:
     target_rung: contract-grade
     out_of_scope_subaspects:
       - migrations-versioning           # absent — no DB/schema evolution; plain JSON file + localStorage docs
-      - data-classification-tags        # absent — operator confirmed: no PII, no sensitive fields, no secrets
+      - data-classification-tags        # absent — no PII, no sensitive fields, no secrets
   architecture:
     in_scope: true
     current_rung: contract-grade
@@ -62,17 +62,17 @@ concerns:
     current_rung: contract-grade
     target_rung: contract-grade
     out_of_scope_subaspects:
-      - authentication-mechanism        # absent — trusted-network deployment policy is the accepted stance (interview-confirmed)
+      - authentication-mechanism        # absent — trusted-network deployment policy is the accepted stance
       - authorization                   # absent — single implicit anonymous operator; no roles exist
       - session-management              # absent — no authN sessions (terminal "sessions" are not an auth surface)
       - encryption                      # absent — product has no TLS layer; transport delegated to deployment reverse proxy
-      - data-protection-mechanisms-per-sensitive-field  # absent — no PII/sensitive fields exist (operator-confirmed)
+      - data-protection-mechanisms-per-sensitive-field  # absent — no PII/sensitive fields exist
   governance-and-compliance:
     in_scope: true
     current_rung: contract-grade
     target_rung: contract-grade
     out_of_scope_subaspects:
-      - compliance-framework-mapping    # absent — not regulated (interview-confirmed)
+      - compliance-framework-mapping    # absent — not regulated
       - audit-requirements              # absent — no external audit obligation
       - consent-management              # absent — all data subjects is the operator themselves
       - records-retention-data-residency # absent — personal data on operator-owned host; no retention regime
@@ -96,7 +96,7 @@ concerns:
     current_rung: contract-grade
     target_rung: contract-grade
     out_of_scope_subaspects:
-      - alerting-rules                  # absent — operator watches host ad hoc; nothing owed (interview-confirmed)
+      - alerting-rules                  # absent — operator watches host ad hoc; nothing owed
       - dashboards                      # absent — none exist or planned
       - slis-slos                       # absent — no availability target promised
       - audit-trail-mechanism           # absent — no audit subject under the trusted-network policy
@@ -111,10 +111,10 @@ concerns:
     current_rung: contract-grade
     target_rung: contract-grade
     out_of_scope_subaspects:
-      - perf-targets                    # absent — no SLA/response-time targets; single-user best-effort (interview-confirmed)
+      - perf-targets                    # absent — no SLA/response-time targets; single-user best-effort
       - scaling-strategy-capacity-model # absent — no scaling subject
-      - load-profiles                   # absent — no workload model beyond "one human typing" (DocLevelup-confirmed)
-      - bottleneck-analysis             # absent — hot spot already adjudicated as ADR-0004; no analysis activity owed (DocLevelup-confirmed)
+      - load-profiles                   # absent — no workload model beyond "one human typing"
+      - bottleneck-analysis             # absent — hot spot already adjudicated as ADR-0004; no analysis activity owed
   accessibility-and-internationalization:
     in_scope: true
     current_rung: contract-grade
@@ -126,7 +126,7 @@ concerns:
       - rtl-support                     # absent — single-locale English UI
       - pluralization                   # absent — single-locale English UI
       - translation-process             # absent — single-locale English UI
-  # business-and-legal: in_scope false — commercial=false, interview-confirmed
+  # business-and-legal: in_scope false — commercial=false,
 
 reference_granularity: entity
 tombstones:
