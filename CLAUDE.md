@@ -101,14 +101,13 @@ issue, create one before starting. The issue seeds the interview and never repla
 6. Loop back to 3 or 4, depending on 4.2.
 7. Push and open a pull request, once, when the whole demonstrable slice is complete. Before a
    push, only the new or changed tests of step 5 must be green. There is no pre-merge gate.
-   1. The merge gate starts by itself when the pull request opens. Each later head needs a
-      manual trigger naming the pull request.
-   2. Before opening the pull request, before starting a later run and before merging, check
+   1. The merge gate runs by itself when the pull request opens and on every later push to it.
+   2. Before opening the pull request, before pushing a later head and before merging, check
       for a merge conflict with the target branch (`git fetch`, then
       `gh pr view <n> --json mergeable,mergeStateStatus`). Resolve a conflict first: merge the
       target branch into the feature branch, re-run the tests the merge touches, and push.
    3. Wait on the merge gate only for a head that merges cleanly. Cancel a run on a head that
-      has fallen into conflict and start it again on the resolved head.
+      has fallen into conflict; the push that resolves it starts the next run.
 8. Close the issue.
    - With a pull request: its description carries `Closes #<n>`. If the pull request targets a
      branch other than the default one, close the issue after the merge with a comment linking
