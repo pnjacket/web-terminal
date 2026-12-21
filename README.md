@@ -71,7 +71,14 @@ Static assets are embedded into the binary at build time — no separate `fronte
 make test            # run all tests (backend + frontend)
 make test-backend    # Go unit + integration tests
 make test-frontend   # Vitest/jsdom frontend tests
+make test-e2e        # Playwright end-to-end battery (desktop + phone) in a throwaway container
 ```
+
+The end-to-end battery deletes every session and replaces the preset store on the server it
+runs against, so it never targets a running instance by default: `make test-e2e` builds the
+image and starts a throwaway container on a free local port. To run it against another server
+started for the purpose, set `E2E_BASE_URL` (extra arguments go to `playwright test`, e.g.
+`./scripts/run-e2e.sh --project=desktop -g rename`).
 
 Backend tests cover session model, scrollback buffer, manager, REST API, and WebSocket handling.
 Frontend tests cover utility functions, the terminal adapter, and the note editor.
