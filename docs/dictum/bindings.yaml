@@ -309,10 +309,11 @@ bindings:
   INV-XSS-ESCAPE-HTML:
     locators:
       - { path: frontend/js/utils.js, symbol: escapeHtml }
-      - { path: frontend/js/landing.js, symbol: loadSessions }
       - { path: frontend/js/session.js, symbol: renderStatusBar }
+      - { path: frontend/js/rename.js, symbol: mountRenameControl }
     asserted_by:
       - { path: frontend/js/test/utils.test.js, symbol: "escapeHtml > neutralises XSS payload", run: "cd frontend && npx vitest run js/test/utils.test.js -t 'neutralises XSS payload'" }
+      - { path: frontend/js/test/rename.test.js, symbol: "CONTROL-RENAME idle > renders the name as text, never markup (INV-XSS-ESCAPE-HTML)", run: "cd frontend && npx vitest run js/test/rename.test.js -t 'renders the name as text'" }
 
   LIB-NOTE-EDITOR:
     locators:
@@ -363,6 +364,10 @@ bindings:
     locators:
       - { path: frontend/index.html }
       - { path: frontend/js/landing.js }
+      - { path: frontend/js/rename.js, symbol: mountRenameControl } # shared CONTROL-RENAME
+    asserted_by:
+      - { path: frontend/js/test/rename.test.js, symbol: CONTROL-RENAME, run: "cd frontend && npx vitest run js/test/rename.test.js" }
+      - { path: frontend/e2e/desktop/landing-rename.spec.js, symbol: "CONTROL-RENAME landing", run: "cd frontend && npx playwright test e2e/desktop/landing-rename.spec.js" }
 
   SCREEN-SESSION:
     locators:
