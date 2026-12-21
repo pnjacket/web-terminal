@@ -1,0 +1,115 @@
+name: Nightly gate (one branch)
+
+# Called by the nightly gate for one release/* or maintenance/* head: the full
+# CI suite, CodeQL and the whole E2E battery against the built image, then one
+# report that marks the head as covered and opens or updates its nightly bug.
+
+on:
+  workflow_call:
+    inputs:
+      branch:
+        type: string
+        required: true
+      sha:
+        type: string
+        required: true
+
+concurrency:
+  group: nightly-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.branch }}
+      sha: ${{ inputs.sha }}
+
+  codeql:
+    name: CodeQL
+    uses: ./.github/workflows/codeql.yml
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    with:
+      ref: ${{ inputs.branch }}
+      sha: ${{ inputs.sha }}
+
+  e2e:
+    name: E2E battery (desktop + phone)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      # Builds the image and runs the battery against a throwaway container
+      # on the runner (Quality REQ-E2E); no retries.
+      - name: Run the battery
+        run: ./scripts/run-e2e.sh
+
+  report:
+    name: Report
+    needs: [ci, codeql, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch }}
+          SHA: ${{ inputs.sha }}
+          CI_RESULT: ${{ needs.ci.result }}
+          CODEQL_RESULT: ${{ needs.codeql.result }}
+          E2E_RESULT: ${{ needs.e2e.result }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          failed=""
+          for check in "CI:$CI_RESULT" "CodeQL:$CODEQL_RESULT" "E2E battery:$E2E_RESULT"; do
+            result="${check##*:}"
+            [[ "$result" == success ]] || failed+="- ${check%%:*}: ${result}"$'\n'
+          done
+          state=success
+          [[ -z "$failed" ]] || state=failure
+
+          # Marks the head as covered, red or green, so the next nightly skips it.
+          gh api "repos/$REPO/statuses/$SHA" -f state="$state" -f context=nightly-gate \
+            -f target_url="$RUN_URL" -f description="Nightly gate: $state" >/dev/null
+          echo "nightly gate on $BRANCH @ $SHA: $state"
+          [[ "$state" == failure ]] || exit 0
+
+          gh label create nightly -R "$REPO" --color B60205 \
+            --description "Opened by the nightly gate" 2>/dev/null || true
+          title="Nightly gate red on $BRANCH"
+          # shellcheck disable=SC2016 # literal backticks are Markdown
+          body=$(printf 'The nightly gate failed on `%s` at %s.\n\nFailing checks:\n%s\nRun: %s\n' \
+            "$BRANCH" "$SHA" "$failed" "$RUN_URL")
+          existing=$(gh issue list -R "$REPO" --state open --label nightly --limit 100 \
+            --json number,title --jq "map(select(.title == \"$title\")) | .[0].number // empty")
+          if [[ -n "$existing" ]]; then
+            gh issue comment "$existing" -R "$REPO" --body "$body"
+          else
+            gh issue create -R "$REPO" --title "$title" --label bug --label nightly --body "$body"
+          fi
