@@ -16,7 +16,7 @@ version: 0.4.0
 
 ## Purpose & Scope
 
-Web-terminal emits plain-text logs to stdout/stderr (chi's request-logger and panic-recovery middleware; scattered standard-library logger lines for PTY and WS errors). There are no metrics, traces, alerts, dashboards, or an audit trail. This concern records the telemetry that exists and its (host-managed) retention, and scopes out the rest.
+Web-terminal emits plain-text logs to stdout/stderr (chi's request-logger and panic-recovery middleware; standard-library logger lines for session spawn, PTY and WebSocket errors, WebSocket client attach/detach/displacement, and preset-persist failures). There are no metrics, traces, alerts, dashboards, or an audit trail. This concern records the telemetry that exists and its (host-managed) retention, and scopes out the rest.
 
 ## Non-goals / Out-of-scope
 
@@ -38,13 +38,13 @@ All **absent** — by owner decision nothing is owed (single-user, single-contai
 
 ## Dependencies & Cross-references
 
-- Emitters: `COMPONENT-API-SERVER` (chi middleware), `COMPONENT-PTY-HOST`, `COMPONENT-PRESET-MGR` (Architecture); `API-*`/`EVT-WS-*` paths carry the logged traffic (Interfaces).
+- Emitters: `COMPONENT-API-SERVER` (chi middleware; the session, WebSocket and preset handlers' app lines), `COMPONENT-PTY-HOST` (Architecture); `API-*`/`EVT-WS-*` paths carry the logged traffic (Interfaces).
 - Retention delegated to host: Operations `ENV-PROD`/`RUNBOOK-*`; `DEPLOY-SPEC` (compose json-file logging, 5m × 3).
 - Absence of SLOs here is consistent with Performance (no `perf-targets`) and the manual Delivery `REQ-RELEASE-GATE` (no post-deploy signal loop, by design).
 
 ## Examples / Worked scenarios
 
-*A preset save fails:* the preset-save handler's atomic file write returns an error → an error line goes to stderr → visible via `docker compose logs web-terminal`; 500 returned to the client (`API-PUT-PRESETS` error). Nothing else records it (no metrics, no alert) — matches the `LOG-RETENTION` delegation.
+*A preset save fails:* the preset store's atomic file write returns an error → the preset handler writes a `preset persist failed` line to stderr → visible via `docker compose logs web-terminal`; 500 returned to the client (`API-PUT-PRESETS` error). Nothing else records it (no metrics, no alert) — matches the `LOG-RETENTION` delegation.
 
 ## Design Decisions
 
@@ -57,7 +57,7 @@ All **absent** — by owner decision nothing is owed (single-user, single-contai
 ## Contracts
 
 - `TELEMETRY-HTTP-ACCESS` — every HTTP request logged at access level via chi's request-logger middleware (with its panic-recovery middleware) on the router. Realizes `COMPONENT-API-SERVER`. Text format only.
-- `TELEMETRY-APP-LOG` — app/error events — `spawn failed`, `PTY read error`, `WS upgrade error`, `WS write error`, `WS client attached`, `WS client detached`, `WS client displaced`, `preset persist failed`, each naming the session or preset store it concerns — via the standard-library logger to stdout/stderr from the PTY host, the WS handler and the preset handlers. Realizes `COMPONENT-PTY-HOST`/`COMPONENT-PRESET-MGR`. Mixed formats tolerated (smell noted); correlation id `absent` by acceptance.
+- `TELEMETRY-APP-LOG` — app/error events — `spawn failed`, `PTY read error`, `WS upgrade error`, `WS write error`, `WS client attached`, `WS client detached`, `WS client displaced`, `preset persist failed`, each naming the session or preset store it concerns — via the standard-library logger to stdout/stderr: `PTY read error` from the PTY host, every other line from the API server's session, WebSocket and preset handlers. Realizes `COMPONENT-API-SERVER`/`COMPONENT-PTY-HOST`. **Check:** integration tests force each failure or client event and assert its line in the captured log (bound in the binding map). Mixed formats tolerated (smell noted); correlation id `absent` by acceptance.
 - `TELEMETRY-CLIENT` — browser side: **no telemetry emitted** — a handful of ad-hoc console errors visible only in devtools; read failures show visible error states (Architecture `PATTERN-ERROR`), so nothing user-facing depends on this row. `n/a` row: no telemetry pipeline exists to receive anything.
 - `LOG-RETENTION` — the app persists no logs; retention and rotation are owned by the container runtime / host logging driver (Operations `ENV-PROD`), bounded by the compose logging limits (json-file 5m × 3; REQ-RETENTION).
 - `TELEMETRY-HEALTH` — `/healthz` returns 200 whenever the process serves (no external probes), with a compose healthcheck pointed at it, making `unless-stopped` restart loops visible in `docker ps`. Realizes `COMPONENT-API-SERVER`; the route is `API-HEALTHZ` (REQ-HEALTH).
@@ -66,7 +66,7 @@ All **absent** — by owner decision nothing is owed (single-user, single-contai
 
 **Contract-grade self-assessment** (bar: per-component signals + SLOs/SLIs + alert rules + audit per policy + retention — scoped to what the risk pulled in):
 
-- Per-`COMPONENT-*` signal coverage: `COMPONENT-API-SERVER` → `TELEMETRY-HTTP-ACCESS`; `COMPONENT-PTY-HOST`/`COMPONENT-PRESET-MGR` → `TELEMETRY-APP-LOG`; `COMPONENT-SESSION-MGR`/`COMPONENT-STATIC-HOST` emit nothing of their own (lifecycle events surface through their collaborators' lines — stated, not omitted); frontend plane → `TELEMETRY-CLIENT` (`n/a` row) ✓.
+- Per-`COMPONENT-*` signal coverage: `COMPONENT-API-SERVER` → `TELEMETRY-HTTP-ACCESS` + `TELEMETRY-APP-LOG`; `COMPONENT-PTY-HOST` → `TELEMETRY-APP-LOG`; `COMPONENT-SESSION-MGR`/`COMPONENT-PRESET-MGR`/`COMPONENT-STATIC-HOST` emit nothing of their own (lifecycle events surface through their collaborators' lines — stated, not omitted); frontend plane → `TELEMETRY-CLIENT` (`n/a` row) ✓.
 - `slis-slos` / `alerting-rules` (incl. its complete-routing-row rule — vacuous here) / `dashboards` / `audit-trail-mechanism` — **absent** with recorded bases (Non-goals); no unguarded-SLO omission possible since no SLO exists ✓.
 - Retention: `LOG-RETENTION` = delegation contract with the compose-level bound (json-file 5m × 3) ✓.
 - Health: `TELEMETRY-HEALTH` specified with its route `API-HEALTHZ` and the compose healthcheck ✓.

@@ -32,7 +32,7 @@ One deployable — the Go binary in an Alpine container, built by the image buil
 - **REQ-CONFIG — `CONFIG-PORT`, `CONFIG-PRESET-FILE`.** Exactly two runtime env vars, each read from the environment with a compiled-in default. No env file, no config file; everything else compiled-in.
 - **REQ-INGRESS — `INGRESS-EDGE`.** TLS + hostname + any network authentication are **delegated to the operator's reverse proxy / mesh** (Tailscale/Caddy/nginx); the container serves plaintext HTTP:8080 and is **not** to be exposed beyond a trusted network (Security `SEC-TRUST-BOUNDARY`, `SEC-WS-ORIGIN`). **Decided: prose-policy guard only** (MUST-NOT + operator-facing warning) — in-app enforcement is impossible and startup-heuristic warnings are rejected as noise; operator assumes the publish risk.
 - **REQ-PLATFORM — Linux-only is the host contract** (dev/CI/demo/prod all linux; `absent` trait: no macOS/Windows host portability subject). Browser-runtime fidelity recorded in the ENV map (Playwright bundled chromium = proxy for the operator's real browser at the test tier).
-- **REQ-SECRETS-ENV —** no secret env vars exist (Security `SEC-SECRETS-NONE`); confirms `PORT`/`PRESET_FILE` are the whole config surface.
+- **REQ-SECRETS-ENV —** no secret env vars exist (Security `SEC-SECRETS-NONE`); confirms `PORT`/`PRESET_FILE` are the whole runtime config surface (the E2E harness's `E2E_BASE_URL`, Quality `REQ-E2E`, configures the test runner, not the product).
 - **REQ-RUNBOOKS — see runbook register.**
 - **FIDELITY — `ENV-DEV`/`ENV-DEMO`/`ENV-PROD` matrices in Contracts.** The PTY (host `/dev/ptmx`) is the sole product external; substituted only at the merge tier; E2E, demo and run tiers real. Platform column per `REQ-PLATFORM`.
 
