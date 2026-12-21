@@ -611,7 +611,17 @@ bindings:
     locators:
       - { path: backend/api/ws.go, symbol: handleWS }
       - { path: backend/session/pty.go, symbol: readLoop }
-      - { path: backend/main.go, symbol: main }
+      - { path: backend/api/sessions.go, symbol: createSession }
+      - { path: backend/api/presets.go, symbol: putPresets }
+      - { path: backend/api/presets.go, symbol: usePreset }
+    asserted_by:
+      - { path: backend/api/applog_test.go, symbol: TestLogSpawnFailed, run: "go -C backend test ./api -tags dev -run '^TestLogSpawnFailed$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogPresetPersistFailedOnPut, run: "go -C backend test ./api -tags dev -run '^TestLogPresetPersistFailedOnPut$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogPresetPersistFailedOnUse, run: "go -C backend test ./api -tags dev -run '^TestLogPresetPersistFailedOnUse$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogWSUpgradeError, run: "go -C backend test ./api -tags dev -run '^TestLogWSUpgradeError$'" }
+      - { path: backend/api/applog_test.go, symbol: TestLogWSClientAttachDisplaceDetach, run: "go -C backend test ./api -tags dev -run '^TestLogWSClientAttachDisplaceDetach$'" }
+      - { path: backend/api/pump_internal_test.go, symbol: TestPumpLogsWriteError, run: "go -C backend test ./api -tags dev -run '^TestPumpLogsWriteError$'" }
+      - { path: backend/session/applog_internal_test.go, symbol: TestReadLoopLogsReadError, run: "go -C backend test ./session -run '^TestReadLoopLogsReadError$'" }
 
   TELEMETRY-HEALTH:
     locators:

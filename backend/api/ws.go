@@ -2,7 +2,9 @@ package api
 
 import (
 	"encoding/base64"
+	"errors"
 	"log"
+	"net"
 	"net/http"
 	"sync"
 	"time"
@@ -52,7 +54,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		log.Printf("WS upgrade error: %v", err)
+		log.Printf("session %s WS upgrade error: %v", id, err)
 		return
 	}
 	defer conn.Close()
@@ -75,6 +77,8 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 	outChan := make(chan []byte, outChanCap)
 	kick, ctrl := s.SetClient(outChan) // also sets s.Connected = true; kicks any prior client
 	defer s.ClearClient(outChan)       // closes outChan + clears session state if still owner
+	log.Printf("session %s WS client attached", s.ID)
+	defer log.Printf("session %s WS client detached", s.ID)
 
 	// Replay scrollback
 	if snap := s.ScrollbackSnapshot(); len(snap) > 0 {
@@ -83,7 +87,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 			Data: base64.StdEncoding.EncodeToString(snap),
 		}
 		if err := writeMsg(msg); err != nil {
-			log.Printf("WS scrollback replay error: %v", err)
+			logWriteError(s.ID, err)
 			return
 		}
 	}
@@ -92,23 +96,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 	// ADR-0005) to the client. Exits when ClearClient closes outChan.
 	// A rename queued before this point is sent after the scrollback replay;
 	// clients must not rely on the order of renamed and output frames.
-	go func() {
-		for {
-			var msg wsMessage
-			select {
-			case data, ok := <-outChan:
-				if !ok {
-					return
-				}
-				msg = wsMessage{Type: "output", Data: base64.StdEncoding.EncodeToString(data)}
-			case name := <-ctrl:
-				msg = wsMessage{Type: "renamed", Name: name}
-			}
-			if err := writeMsg(msg); err != nil {
-				return
-			}
-		}
-	}()
+	go pumpToClient(s.ID, outChan, ctrl, writeMsg)
 
 	// Goroutine: watch for session end or displacement and close the connection
 	// so ReadJSON below unblocks immediately.
@@ -120,6 +108,7 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 			conn.Close()
 		case <-kick:
 			// Displaced by a newer connection — tell the client so it stops reconnecting.
+			log.Printf("session %s WS client displaced", s.ID)
 			writeMsg(wsMessage{Type: "displaced"}) //nolint:errcheck
 			conn.Close()
 		case <-connDone:
@@ -177,4 +166,35 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+}
+
+// pumpToClient sends live PTY output and control messages (EVT-WS-RENAMED,
+// ADR-0005) to the client until outChan is closed or a write fails.
+func pumpToClient(sessionID string, outChan <-chan []byte, ctrl <-chan string, writeMsg func(wsMessage) error) {
+	for {
+		var msg wsMessage
+		select {
+		case data, ok := <-outChan:
+			if !ok {
+				return
+			}
+			msg = wsMessage{Type: "output", Data: base64.StdEncoding.EncodeToString(data)}
+		case name := <-ctrl:
+			msg = wsMessage{Type: "renamed", Name: name}
+		}
+		if err := writeMsg(msg); err != nil {
+			logWriteError(sessionID, err)
+			return
+		}
+	}
+}
+
+// logWriteError logs a failed write to a WebSocket client (TELEMETRY-APP-LOG),
+// except a write to a connection this server has already closed, which is the
+// routine end of every session's client.
+func logWriteError(sessionID string, err error) {
+	if errors.Is(err, net.ErrClosed) || errors.Is(err, websocket.ErrCloseSent) {
+		return
+	}
+	log.Printf("session %s WS write error: %v", sessionID, err)
 }

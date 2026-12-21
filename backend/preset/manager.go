@@ -41,6 +41,11 @@ func NewManager(filePath string) (*Manager, error) {
 	return m, nil
 }
 
+// Path returns the preset store's file path.
+func (m *Manager) Path() string {
+	return m.filePath
+}
+
 // Get returns a snapshot of the current store (safe copy under RLock).
 func (m *Manager) Get() PresetStore {
 	m.mu.RLock()
