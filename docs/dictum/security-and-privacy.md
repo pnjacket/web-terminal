@@ -7,7 +7,7 @@ trigger: always (deepened by security_risk=[network])
 in-scope-subaspects: [trust-boundaries, threat-model, secrets-credential-handling]
 current-rung: contract-grade
 status: published
-version: 0.2.0
+version: 0.3.0
 ---
 
 # Security & Privacy — web-terminal
@@ -33,7 +33,7 @@ Each scoped-out subject's kind, per Part 9:
 
 - **REQ-TRUST — `SEC-TRUST-BOUNDARY`.** The entire product is inside one trust domain: whoever can open a TCP connection to `CONFIG-PORT` is the operator and gets a shell. No in-app perimeter exists; the perimeter is network-level (reverse proxy + firewall + the operator's own host), owned by Operations.
 - **REQ-THREAT — `SEC-THREAT-MODEL` (contractual negatives).** For this minimal-risk-by-deployment product the threat model states what is *assured absent*: (1) zero credentials/secrets stored or transmitted; (2) zero PII collected/persisted; (3) zero in-app auth surface (thus no credential-theft/session-hijack surface); (4) no multi-tenancy (thus no cross-tenant escape). These negatives are the contract; they hold only under the trusted-network assumption.
-- **REQ-CLIENT-XSS — `SEC-CLIENT-XSS`.** Client-side XSS is the one *real* code security concern (presets/notes/session names are user data rendered into the DOM). Mitigation: `escapeHtml` on every `innerHTML` path; presets/notes render via `textContent`. Enforced as `INV-XSS-ESCAPE-HTML`.
+- **REQ-CLIENT-XSS — `SEC-CLIENT-XSS`.** Client-side XSS is the one *real* code security concern (presets/notes/session names are user data rendered into the DOM — a renamed name reaches the landing row, the status bar and the document title, all under the same rule). Mitigation: `escapeHtml` on every `innerHTML` path; presets/notes render via `textContent`. Enforced as `INV-XSS-ESCAPE-HTML`.
 - **REQ-WS-ORIGIN — `SEC-WS-ORIGIN`.** `CheckOrigin` returns true (any origin may drive WS). **Finalized this pass: accepted posture (owner decision)** — cross-origin driving tolerated under the trusted-network policy; no hardening owed. Re-entry condition stands as a *condition*, not owed work: if exposure ever widens beyond trusted operators, this flips to critical and must be tightened first.
 - **REQ-AUTHZ-NEGATIVE — `SEC-AUTHZ-NONE`.** The bar's "per-interface authz (request + event surface)" is met by **contractual negative**: every `API-*` and `EVT-WS-*` element requires no role and no handshake credential (mirrors Interfaces per-element authz column and event-surface "none — trusted network"). `ROLE-###` register: `absent` (single anonymous operator). The whole authz contract = this assertion + `SEC-TRUST-BOUNDARY`.
 - **REQ-BIND — `SEC-BIND-HOST` (new, code-verified).** compose maps `8080:8080`; server binds `:PORT` = **all host interfaces (0.0.0.0)**. Accepted as-is (owner decision): perimeter is the operator's network/firewall/proxy, not the binding. Recorded so `SEC-TRUST-BOUNDARY` is honest about what "network access" means in practice.

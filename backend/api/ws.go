@@ -29,6 +29,7 @@ type wsMessage struct {
 	Data string `json:"data,omitempty"`
 	Cols uint16 `json:"cols,omitempty"`
 	Rows uint16 `json:"rows,omitempty"`
+	Name string `json:"name,omitempty"`
 }
 
 // outChanCap bounds the per-client PTY output pump buffer (performance budget
@@ -72,8 +73,8 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 	}
 
 	outChan := make(chan []byte, outChanCap)
-	kick := s.SetClient(outChan)        // also sets s.Connected = true; kicks any prior client
-	defer s.ClearClient(outChan)        // closes outChan + clears session state if still owner
+	kick, ctrl := s.SetClient(outChan) // also sets s.Connected = true; kicks any prior client
+	defer s.ClearClient(outChan)       // closes outChan + clears session state if still owner
 
 	// Replay scrollback
 	if snap := s.ScrollbackSnapshot(); len(snap) > 0 {
@@ -87,13 +88,21 @@ func (h *handler) handleWS(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Goroutine: pump live PTY output to client.
-	// Exits when ClearClient closes outChan.
+	// Goroutine: pump live PTY output and control messages (EVT-WS-RENAMED,
+	// ADR-0005) to the client. Exits when ClearClient closes outChan.
+	// A rename queued before this point is sent after the scrollback replay;
+	// clients must not rely on the order of renamed and output frames.
 	go func() {
-		for data := range outChan {
-			msg := wsMessage{
-				Type: "output",
-				Data: base64.StdEncoding.EncodeToString(data),
+		for {
+			var msg wsMessage
+			select {
+			case data, ok := <-outChan:
+				if !ok {
+					return
+				}
+				msg = wsMessage{Type: "output", Data: base64.StdEncoding.EncodeToString(data)}
+			case name := <-ctrl:
+				msg = wsMessage{Type: "renamed", Name: name}
 			}
 			if err := writeMsg(msg); err != nil {
 				return

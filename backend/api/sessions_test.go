@@ -176,6 +176,35 @@ func TestCreateSessionNameMaxLen(t *testing.T) {
 	}
 }
 
+// INV-SESSION-NAME-MAXLEN counts Unicode code points, not bytes: 64 multi-byte
+// characters are accepted, 65 are rejected.
+func TestCreateSessionNameMaxLenCodePoints(t *testing.T) {
+	srv := newTestServer(t)
+	defer srv.Close()
+
+	for _, tc := range []struct {
+		name string
+		want int
+	}{
+		{strings.Repeat("é", 64), http.StatusCreated}, // 128 bytes
+		{strings.Repeat("界", 64), http.StatusCreated}, // 192 bytes
+		{strings.Repeat("🙂", 64), http.StatusCreated}, // 256 bytes, astral plane
+		{strings.Repeat("é", 65), http.StatusBadRequest},
+		{strings.Repeat("🙂", 65), http.StatusBadRequest},
+	} {
+		resp, err := http.Post(srv.URL+"/api/sessions", "application/json",
+			strings.NewReader(`{"name":"`+tc.name+`"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != tc.want {
+			t.Errorf("%d code points (%d bytes): expected %d, got %d",
+				len([]rune(tc.name)), len(tc.name), tc.want, resp.StatusCode)
+		}
+	}
+}
+
 func TestCreateSessionConflict(t *testing.T) {
 	srv := newTestServer(t)
 	defer srv.Close()

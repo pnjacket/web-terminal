@@ -7,7 +7,7 @@ trigger: always
 in-scope-subaspects: [domain-entities-relationships, identifiers, business-invariants-rules, lifecycle-states, persistence-storage-schema, consistency-transactions, reference-seed-data]
 current-rung: contract-grade
 status: published
-version: 0.2.1
+version: 0.3.0
 ---
 
 # Domain & Data — web-terminal
@@ -27,7 +27,7 @@ Covers the four domain entities (server-side Session, Preset, the persisted Pres
 
 ## Requirements
 
-- **Session identity**: server-generated **UUIDv4** (`uuid.New()`), canonical lowercase 8-4-4-4-12. Unique name per *active* session (names free to recycle after exit/kill); check run serially under the `Manager` mutex against the in-memory registry — the store cannot represent a duplicate active name while the process lives (by-construction: single-process, in-memory, mutex-serialized).
+- **Session identity**: server-generated **UUIDv4** (`uuid.New()`), canonical lowercase 8-4-4-4-12. Unique name per *active* session (names free to recycle after exit/kill, and freed by a rename); the name is **mutable** — a rename replaces it under the same guards as create (`INV-SESSION-NAME-*`), while the id never changes. The uniqueness check and the name write run as one step serially under the `Manager` mutex against the in-memory registry — the store cannot represent a duplicate active name while the process lives (by-construction: single-process, in-memory, mutex-serialized).
 - **Preset identity**: client-generated **UUIDv4** (`crypto.randomUUID`; `Math.random`-based v4-format fallback for pre-`randomUUID` browsers — format-compliant, entropy-deficient, `[REVISIT]` smell), canonical lowercase form enforced by nothing server-side (format is a client convention). The store is replaced wholesale via `PUT` (full-replace semantics, not patch).
 - **Concurrency posture**: **single browser tab by design** (owner-adjudicated; the excavation assumption on this is closed): two tabs full-PUTting the store is last-write-wins; lost-update protection (ETag/version) is **out of scope**, risk accepted at single-operator scale.
 - **Preset MRU**: `recentlyUsed` is MRU order, max 10, deduplicated, filtered to existing IDs — see invariants.
@@ -61,7 +61,7 @@ Covers the four domain entities (server-side Session, Preset, the persisted Pres
 ## Contracts
 
 Entities (field detail as-built; all server-JSON is snake_case, localStorage camelCase):
-- `ENTITY-SESSION` — `backend/session/model.go:Session`. Fields: `id` (string, UUIDv4, server), `name` (string, unique among active — `INV-SESSION-NAME-UNIQUE`, ≤64 chars — `INV-SESSION-NAME-MAXLEN`), `created_at` (RFC3339), `last_active` (RFC3339; stamped on every PTY output read), `connected` (bool — live WS client attached). Unexported PTY/scrollback/channel machinery is not part of the contract. Volatile: never persisted. The `pid` field claimed by SPEC.md **does not exist** (doc superseded; `[REVISIT]` closed by supersession).
+- `ENTITY-SESSION` — `backend/session/model.go:Session`. Fields: `id` (string, UUIDv4, server; immutable), `name` (string, unique among active — `INV-SESSION-NAME-UNIQUE`, ≤64 Unicode code points — `INV-SESSION-NAME-MAXLEN`; set at create, replaceable by `API-RENAME-SESSION` — `INV-SESSION-RENAME-PRESERVES`), `created_at` (RFC3339), `last_active` (RFC3339; stamped on every PTY output read), `connected` (bool — live WS client attached). Unexported PTY/scrollback/channel machinery is not part of the contract. Volatile: never persisted. The `pid` field claimed by SPEC.md **does not exist** (doc superseded; `[REVISIT]` closed by supersession).
 - `ENTITY-PRESET` — `backend/preset/model.go:Preset`. Fields: `id` (string, **UUIDv4**, client-generated), `title` (string), `content` (string, command text/snippet; no shell-dialect constraint).
 - `ENTITY-PRESET-STORE` — `backend/preset/model.go:PresetStore`; the persisted document shape of `PRESET_FILE` (MarshalIndent 2): `presets` ([]Preset, nil-normalized to `[]`), `recentlyUsed` ([]string, MRU — governed by `INV-MRU-CAP`, `INV-MRU-DEDUP`, `INV-MRU-FILTER-EXISTING`, `INV-MRU-SILENT-NONEXISTENT`). Written atomically at 0600.
 - `ENTITY-NOTE-TAB` — client document in localStorage at `wt:notes:${sessionId}`: `{tabs: [Tab], activeTabId}`, Tab = `{id (UUIDv4), name (derived display string — see Requirements), content (markdown), readonly (bool), createdAt (epoch ms)}`. Realized only in `LIB-NOTE-EDITOR`; no server counterpart by policy.
@@ -75,11 +75,11 @@ Entities (field detail as-built; all server-JSON is snake_case, localStorage cam
 
 | State | Entry | Observable | Exit |
 |---|---|---|---|
-| created | `POST /api/sessions` passes guards (name required/≤64/unique) → UUID assigned, PTY spawned | appears in list (`connected: false`) | DELETE → terminated; PTY end → terminated |
-| attached | WS handshake to session.id (must exist — `INV-WS-SESSION-MUST-EXIST`) | `connected: true`; prior client displaced (`INV-CLIENT-SINGLETON-KICK`) | WS close (client gone, session *survives* — back to created-observables); PTY end → terminated |
-| terminated | any PTY stream end (EOF **or read error** — unified, as-is) or client DELETE | `closed` message to attached client, removed from list | final; no resurrection (restart wipes all) |
+| created | `POST /api/sessions` passes guards (name required/≤64/unique) → UUID assigned, PTY spawned | appears in list (`connected: false`) | DELETE → terminated; PTY end → terminated; rename → created (self-transition, name only) |
+| attached | WS handshake to session.id (must exist — `INV-WS-SESSION-MUST-EXIST`) | `connected: true`; prior client displaced (`INV-CLIENT-SINGLETON-KICK`) | WS close (client gone, session *survives* — back to created-observables); PTY end → terminated; rename → attached (self-transition, name only; attached client told via `EVT-WS-RENAMED`) |
+| terminated | any PTY stream end (EOF **or read error** — unified, as-is) or client DELETE | `closed` message to attached client, removed from list | final; no resurrection (restart wipes all); rename → 404 |
 
-Terminal transitions are irreversible; there is no pause/resume/restart transition anywhere in the model.
+Terminal transitions are irreversible; there is no pause/resume/restart transition anywhere in the model. Rename is the only non-lifecycle mutation: it changes `name` and nothing else (`INV-SESSION-RENAME-PRESERVES`).
 
 **NoteTab lifecycle states:** `draft` (editable) → `sent` (readonly — **terminal**, no un-send in the model) → deleted (readonly-only delete paths; last deletion regenerates a fresh `draft` — `INV-NOTE-ALWAYS-ONE-TAB`).
 
@@ -87,10 +87,11 @@ Invariants (rule · enforcement · observed by — tests are candidate Verified 
 
 | ID | Rule | Enforcement | asserted_by |
 |---|---|---|---|
-| `INV-SESSION-NAME-UNIQUE` | No two active sessions share a name | `session.Manager.Create` → 409 | `TestCreateNameUniqueness`, `TestCreateSessionConflict` |
-| `INV-SESSION-NAME-REQUIRED` | Session name is non-empty | `createSession` handler → 400 | `TestCreateSessionEmptyName` |
-| `INV-SESSION-NAME-TRIM` | Name is trimmed server-side; **empty-after-trim → 400** (whitespace-only names rejected — owner-decided, closed the as-built `== ""` quirk) | enforced (`strings.TrimSpace` + reject, `backend/api/sessions.go`) | `TestCreateSessionWhitespaceName` + `TestCreateSessionNameTrimmed` ✓ |
-| `INV-SESSION-NAME-MAXLEN` | Session name ≤ 64 characters, enforced **server-side** | enforced (`maxSessionNameLen = 64` guard in create handler) | `TestCreateSessionNameMaxLen` ✓ |
+| `INV-SESSION-NAME-UNIQUE` | No two active sessions share a name (exact, case-sensitive match), on create **and on rename**; check-and-write is atomic against concurrent creates and renames, so of two racing requests for one name exactly one succeeds; renaming a session to its own current name is not a conflict | `session.Manager.Create` → 409; manager rename → 409 | `TestCreateNameUniqueness`, `TestCreateSessionConflict` (create); `TestRenameConflict`, `TestRenameConcurrentOneWins`, `TestRenameSessionConflict` ✓ (rename) |
+| `INV-SESSION-NAME-REQUIRED` | Session name is non-empty, on create and on rename | `createSession` handler → 400; rename handler → 400 | `TestCreateSessionEmptyName` (create); `TestRenameSessionInvalidName` ✓ (rename) |
+| `INV-SESSION-NAME-TRIM` | Name is trimmed server-side on create and on rename; **empty-after-trim → 400** (whitespace-only names rejected — owner-decided, closed the as-built `== ""` quirk) | enforced by the shared name check (`validSessionName`, `backend/api/sessions.go`) on create and rename | `TestCreateSessionWhitespaceName` + `TestCreateSessionNameTrimmed` ✓ (create); `TestRenameSessionInvalidName`, `TestRenameSession200` ✓ (rename) |
+| `INV-SESSION-NAME-MAXLEN` | Session name ≤ 64 characters, counted as **Unicode code points** after trimming (not bytes), enforced **server-side** on create and on rename; the browser input limit is a hint only | shared name check in the HTTP layer (`validSessionName`), used by create and rename | `TestCreateSessionNameMaxLen`, `TestCreateSessionNameMaxLenCodePoints`, `TestValidSessionName` ✓ (create); `TestRenameSessionInvalidName`, `TestRenameSessionMaxLenCodePoints` ✓ (rename) |
+| `INV-SESSION-RENAME-PRESERVES` | A rename changes only `name`: `id`, `created_at`, `last_active`, `connected`, the PTY process, its scrollback and the attached client are unchanged; renaming to the current name changes nothing | `session.Manager.Rename` (writes the name only) | `TestRenamePreservesSession`, `TestWSRenamedFrame` (live WebSocket) ✓ |
 | `INV-SESSION-AUTOCLEAN-ON-EXIT` | Bash exit (PTY EOF) removes the session from the registry | `pty.go readLoop` → `Manager.remove` | `TestAutoRemoveOnPipeClose` |
 | `INV-SCROLLBACK-CAP-1MB` | Per-session scrollback capped at 1 MiB (`1<<20`), oldest bytes truncated | `scrollbackBuf.Write` | `TestScrollbackTruncation` |
 | `INV-CLIENT-SINGLETON-KICK` | At most one WS client per session; a new attach displaces the previous one | `Session.SetClient` | `TestSetClientKicksPrior`, `TestWSClientDisplacement` |
@@ -118,7 +119,7 @@ Invariants (rule · enforcement · observed by — tests are candidate Verified 
 
 - Entities: typed fields + id formats (UUIDv4 canonical; key derivations) ✓ — `ENTITY-SESSION`, `ENTITY-PRESET`, `ENTITY-PRESET-STORE`, `ENTITY-NOTE-TAB`.
 - Relationships + lifecycle state tables (including irreversible-terminal + failure transitions) ✓ — this pass.
-- Invariants: 24 × `INV-###`, each a checkable condition with named enforcement mechanism (incl. the uniqueness by-construction note) ✓; uniqueness/derived-key bars met (single-tab posture removes any concurrency advisory; tab-name derivation specified).
+- Invariants: 25 × `INV-###`, each a checkable condition with named enforcement mechanism (incl. the uniqueness by-construction note) ✓; uniqueness/derived-key bars met (single-tab posture removes any concurrency advisory; tab-name derivation specified).
 - Classification tags: **absent-scope** (no sensitive fields — Non-goals) — nothing to tag.
 - Storage schema (in-scope `persistence-storage-schema`): presets JSON keys/mode/atomicity + localStorage key+shape ✓; no `migrations-versioning` (absent-scope).
-- **Residuals:** **none** — the former `INV-SESSION-NAME-MAXLEN` defect (backend guard) and the assertion-debt rows (`INV-RESIZE-POSITIVE-DIMS`, `INV-WS-RECONNECT-POLICY`, crash-atomicity proof for `INV-PRESETS-ATOMIC-WRITE`) all landed this pass with tests bound (`backend/api/guard_internal_test.go`, `frontend/js/test/policy.test.js`, `backend/preset/atomic_internal_test.go`); `Verified` remains a Delivery call.
+- **Residuals:** the session-rename delta's server side is built and proven; its browser side (`CONTROL-RENAME` on both screens, `SCREEN-SESSION` name source) is built and proven, including the `JOURNEY-RENAME` end-to-end run on desktop and phone. Otherwise none — the former `INV-SESSION-NAME-MAXLEN` defect (backend guard) and the assertion-debt rows (`INV-RESIZE-POSITIVE-DIMS`, `INV-WS-RECONNECT-POLICY`, crash-atomicity proof for `INV-PRESETS-ATOMIC-WRITE`) all landed this pass with tests bound (`backend/api/guard_internal_test.go`, `frontend/js/test/policy.test.js`, `backend/preset/atomic_internal_test.go`); `Verified` remains a Delivery call.

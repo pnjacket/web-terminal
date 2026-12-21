@@ -10,7 +10,7 @@ func TestSetClientConnected(t *testing.T) {
 		done:       make(chan struct{}),
 	}
 	ch := make(chan []byte, 1)
-	kick := s.SetClient(ch)
+	kick, _ := s.SetClient(ch)
 	if !s.Connected {
 		t.Fatal("expected Connected to be true after SetClient")
 	}
@@ -25,10 +25,10 @@ func TestSetClientKicksPrior(t *testing.T) {
 		done:       make(chan struct{}),
 	}
 	ch1 := make(chan []byte, 1)
-	kick1 := s.SetClient(ch1)
+	kick1, _ := s.SetClient(ch1)
 
 	ch2 := make(chan []byte, 1)
-	_ = s.SetClient(ch2)
+	_, _ = s.SetClient(ch2)
 
 	select {
 	case <-kick1:
@@ -44,10 +44,10 @@ func TestClearClientOwnershipGuard(t *testing.T) {
 		done:       make(chan struct{}),
 	}
 	ch1 := make(chan []byte, 1)
-	_ = s.SetClient(ch1)
+	_, _ = s.SetClient(ch1)
 
 	ch2 := make(chan []byte, 1)
-	_ = s.SetClient(ch2)
+	_, _ = s.SetClient(ch2)
 
 	// ClearClient with the displaced channel should NOT clear Connected.
 	s.ClearClient(ch1)
